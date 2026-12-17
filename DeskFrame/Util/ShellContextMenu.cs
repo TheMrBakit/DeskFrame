@@ -34,8 +34,8 @@ namespace DeskFrame.Util
     /// </example>
     public class ShellContextMenu
     {
-        public event Action ContextMenuClosed;
-        public event Action ContextMenuRenameSelected;
+        public event Action? ContextMenuClosed;
+        public event Action? ContextMenuRenameSelected;
 
         #region Constructor
         /// <summary>Default constructor</summary>
@@ -156,7 +156,7 @@ namespace DeskFrame.Util
         /// Gets the desktop folder
         /// </summary>
         /// <returns>IShellFolder for desktop folder</returns>
-        private IShellFolder GetDesktopFolder()
+        private IShellFolder? GetDesktopFolder()
         {
             IntPtr pUnkownDesktopFolder = IntPtr.Zero;
 
@@ -181,11 +181,11 @@ namespace DeskFrame.Util
         /// </summary>
         /// <param name="folderName">Folder path</param>
         /// <returns>IShellFolder for the folder (relative from the desktop)</returns>
-        private IShellFolder GetParentFolder(string folderName)
+        private IShellFolder? GetParentFolder(string folderName)
         {
             if (null == _oParentFolder)
             {
-                IShellFolder oDesktopFolder = GetDesktopFolder();
+                IShellFolder? oDesktopFolder = GetDesktopFolder();
                 if (null == oDesktopFolder)
                 {
                     return null;
@@ -203,7 +203,7 @@ namespace DeskFrame.Util
 
                 IntPtr pStrRet = Marshal.AllocCoTaskMem(MAX_PATH * 2 + 4);
                 Marshal.WriteInt32(pStrRet, 0, 0);
-                nResult = _oDesktopFolder.GetDisplayNameOf(pPIDL, SHGNO.FORPARSING, pStrRet);
+                nResult = oDesktopFolder.GetDisplayNameOf(pPIDL, SHGNO.FORPARSING, pStrRet);
                 StringBuilder strFolder = new StringBuilder(MAX_PATH);
                 StrRetToBuf(pStrRet, pPIDL, strFolder, MAX_PATH);
                 Marshal.FreeCoTaskMem(pStrRet);
@@ -232,7 +232,7 @@ namespace DeskFrame.Util
         /// </summary>
         /// <param name="arrFI">Array of FileInfo</param>
         /// <returns>Array of PIDLs</returns>
-        protected IntPtr[] GetPIDLs(FileSystemInfo[] arrFSI)
+        protected IntPtr[]? GetPIDLs(FileSystemInfo[] arrFSI)
         {
             if (arrFSI == null || 0 == arrFSI.Length)
             {
@@ -249,7 +249,7 @@ namespace DeskFrame.Util
                 parentPath = Path.GetDirectoryName(di.FullName) ?? parentPath;
             }
 
-            IShellFolder oParentFolder = GetParentFolder(parentPath);
+            IShellFolder? oParentFolder = GetParentFolder(parentPath);
             if (oParentFolder == null)
             {
                 return null;
@@ -314,7 +314,7 @@ namespace DeskFrame.Util
                     return;
                 }
 
-                if (false == GetContextMenuInterfaces(_oParentFolder, _arrPIDLs))
+                if (false == GetContextMenuInterfaces(_oParentFolder!, _arrPIDLs))
                 {
                     ReleaseAll();
                     return;
@@ -322,7 +322,7 @@ namespace DeskFrame.Util
 
                 pMenu = CreatePopupMenu();
 
-                int nResult = _oContextMenu.QueryContextMenu(
+                int nResult = _oContextMenu!.QueryContextMenu(
                     pMenu,
                     0,
                     CMD_FIRST,
@@ -333,7 +333,7 @@ namespace DeskFrame.Util
                 uint nDefaultCmd = (uint)GetMenuDefaultItem(pMenu, false, 0);
                 if (nDefaultCmd >= CMD_FIRST)
                 {
-                    InvokeCommand(_oContextMenu, nDefaultCmd, arrFI[0].DirectoryName, Control.MousePosition);
+                    InvokeCommand(_oContextMenu!, nDefaultCmd, arrFI[0].DirectoryName!, Control.MousePosition);
                 }
 
                 DestroyMenu(pMenu);
@@ -375,7 +375,7 @@ namespace DeskFrame.Util
                 if (target is FileInfo[] arrFI)
                 {
                     _arrPIDLs = GetPIDLs(arrFI);
-                    _oParentFolder = GetParentFolder(arrFI[0].DirectoryName);
+                    _oParentFolder = GetParentFolder(arrFI[0].DirectoryName!);
                     _strParentFolder = arrFI[0].DirectoryName;
                 }
                 else if (target is DirectoryInfo dir)
@@ -395,7 +395,7 @@ namespace DeskFrame.Util
                     return;
                 }
 
-                if (false == GetContextMenuInterfaces(_oParentFolder, _arrPIDLs))
+                if (false == GetContextMenuInterfaces(_oParentFolder!, _arrPIDLs))
                 {
                     ReleaseAll();
                     return;
@@ -403,7 +403,7 @@ namespace DeskFrame.Util
 
                 pMenu = CreatePopupMenu();
 
-                int nResult = _oContextMenu.QueryContextMenu(
+                int nResult = _oContextMenu!.QueryContextMenu(
                     pMenu,
                     0,
                     CMD_FIRST,
@@ -440,7 +440,7 @@ namespace DeskFrame.Util
                     }
                     else
                     {
-                        InvokeCommand(_oContextMenu, nSelected, _strParentFolder!, pointScreen);
+                        InvokeCommand(_oContextMenu!, nSelected, _strParentFolder!, pointScreen);
                     }
                 }
             }
@@ -467,7 +467,7 @@ namespace DeskFrame.Util
         /// </summary>
         private void WindowsHookInvoked(object sender, HookEventArgs e)
         {
-            CWPSTRUCT cwp = (CWPSTRUCT)Marshal.PtrToStructure(e.lParam, typeof(CWPSTRUCT));
+            CWPSTRUCT cwp = Marshal.PtrToStructure<CWPSTRUCT>(e.lParam);
 
             if (_oContextMenu2 != null &&
                 (cwp.message == (int)WM.INITMENUPOPUP ||
@@ -493,13 +493,13 @@ namespace DeskFrame.Util
         #endregion
 
         #region Local variabled
-        private IContextMenu _oContextMenu;
-        private IContextMenu2 _oContextMenu2;
-        private IContextMenu3 _oContextMenu3;
-        private IShellFolder _oDesktopFolder;
-        private IShellFolder _oParentFolder;
-        private IntPtr[] _arrPIDLs;
-        private string _strParentFolder;
+        private IContextMenu? _oContextMenu;
+        private IContextMenu2? _oContextMenu2;
+        private IContextMenu3? _oContextMenu3;
+        private IShellFolder? _oDesktopFolder;
+        private IShellFolder? _oParentFolder;
+        private IntPtr[]? _arrPIDLs;
+        private string? _strParentFolder;
         #endregion
 
         #region Variables and Constants
@@ -1396,7 +1396,7 @@ namespace DeskFrame.Util
         // ************************************************************************
         // Internal properties
         protected IntPtr m_hhook = IntPtr.Zero;
-        protected HookProc m_filterFunc = null;
+        protected HookProc? m_filterFunc;
         protected HookType m_hookType;
         // ************************************************************************
 
@@ -1407,11 +1407,10 @@ namespace DeskFrame.Util
 
         // ************************************************************************
         // Event: HookInvoked 
-        public event HookEventHandler HookInvoked;
+        public event HookEventHandler? HookInvoked;
         protected void OnHookInvoked(HookEventArgs e)
         {
-            if (HookInvoked != null)
-                HookInvoked(this, e);
+            HookInvoked?.Invoke(this, e);
         }
         // ************************************************************************
 
@@ -1454,7 +1453,7 @@ namespace DeskFrame.Util
         {
             m_hhook = SetWindowsHookEx(
                 m_hookType,
-                m_filterFunc,
+                m_filterFunc!,
                 IntPtr.Zero,
                 Thread.CurrentThread.ManagedThreadId); // (int)AppDomain.GetCurrentThreadId());
         }
