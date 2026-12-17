@@ -35,7 +35,22 @@ namespace DeskFrame
                         string description = root.GetProperty("body").GetString()!;
                         string published_at = root.GetProperty("published_at").GetString()!;
                         string name = root.GetProperty("name").GetString()!;
-                        string downloadUrl = root.GetProperty("assets")[0].GetProperty("browser_download_url").GetString()!;
+                        // Pick the release asset that is actually an executable instead of blindly taking assets[0].
+                        string downloadUrl = "";
+                        foreach (var asset in root.GetProperty("assets").EnumerateArray())
+                        {
+                            string assetName = asset.GetProperty("name").GetString() ?? "";
+                            if (assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                            {
+                                downloadUrl = asset.GetProperty("browser_download_url").GetString()!;
+                                break;
+                            }
+                        }
+                        if (string.IsNullOrEmpty(downloadUrl))
+                        {
+                            Debug.WriteLine("Updater: latest release has no .exe asset; skipping update.");
+                            return;
+                        }
                         _downloadUrl = downloadUrl;
                         string emoji = (name.ToLower().Contains("fix"), name.ToLower().Contains("feature")) switch
                         {
@@ -45,7 +60,13 @@ namespace DeskFrame
                             _ => "🚀"
                         };
 
-                        if (!latestVersion.Contains(currentVersion))
+                        // Compare parsed versions; substring Contains gives false negatives ("1.44.0" contains "1.4").
+                        string latestClean = latestVersion.TrimStart('v', 'V');
+                        string currentClean = currentVersion.TrimStart('v', 'V');
+                        bool hasUpdate = Version.TryParse(latestClean, out Version? latestVer)
+                            && Version.TryParse(currentClean, out Version? curVer)
+                            && latestVer > curVer;
+                        if (hasUpdate)
                         {
                             var toastBuilder = new ToastContentBuilder()
                                  .AddText($"{emoji} New release! {name}", AdaptiveTextStyle.Header)
@@ -113,7 +134,9 @@ namespace DeskFrame
                 var totalBytes = response.Content.Headers.ContentLength ?? -1L;
                 var canReportProgress = totalBytes != -1;
 
-                string tempFilePath = Path.Combine(Path.GetTempPath(), $"{Assembly.GetExecutingAssembly().GetName().Name}.exe");
+                // Unique, unpredictable temp name: a fixed path in the shared temp dir
+                // could be pre-staged by another local user before the elevated move /y.
+                string tempFilePath = Path.Combine(Path.GetTempPath(), $"{Assembly.GetExecutingAssembly().GetName().Name}_{Guid.NewGuid():N}.exe");
 
                 using (var inputStream = await response.Content.ReadAsStreamAsync())
                 using (var outputStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -150,6 +173,20 @@ namespace DeskFrame
 
                             }
                         }
+                    }
+                }
+                // Sanity-check: only replace the running exe with a non-empty PE binary.
+                using (var checkStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read))
+                {
+                    var header = new byte[2];
+                    if (checkStream.Length < 4096 || checkStream.Read(header, 0, 2) != 2
+                        || header[0] != (byte)'M' || header[1] != (byte)'Z')
+                    {
+                        File.Delete(tempFilePath);
+                        ToastNotificationManagerCompat.CreateToastNotifier().Hide(notif);
+                        Debug.WriteLine("Updater: downloaded file failed PE sanity check; aborting.");
+                        new ToastContentBuilder().AddText("Failed to update.").AddText("Downloaded file was not a valid program; the update was aborted.").Show();
+                        return;
                     }
                 }
                 ToastNotificationManagerCompat.CreateToastNotifier().Hide(notif);

@@ -47,7 +47,15 @@ namespace DeskFrame
             {
                 if (args.Contains("action") && args["action"] == "install_update")
                 {
-                   await Updater.InstallUpdate();
+                    try
+                    {
+                        await Updater.InstallUpdate();
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Update install failed: {ex.Message}");
+                        new ToastContentBuilder().AddText("Failed to update.").AddText(ex.Message).Show();
+                    }
                 }
 
             });
