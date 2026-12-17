@@ -111,7 +111,6 @@ namespace DeskFrame
         private int _currentVD;
         int _oriPosX, _oriPosY;
         private bool _isBlack = true;
-        private bool _checkForChages = false;
         private bool _canAutoClose = true;
         private bool _isLocked = false;
         private bool _isOnTop = false;
@@ -140,7 +139,6 @@ namespace DeskFrame
         MenuItem ascendingMenuItem;
         MenuItem descendingMenuItem;
         MenuItem CustomItemOrderMenuItem;
-        MenuItem CustomItemOrderEnabledMenuItem;
         MenuItem folderOrderMenuItem;
         MenuItem folderFirstMenuItem;
         MenuItem folderLastMenuItem;
@@ -150,7 +148,6 @@ namespace DeskFrame
         private int _folderCount = 0;
         private DateTime _lastUpdated;
         private string _folderSize;
-        private double _itemWidth;
         private double _windowsScalingFactor;
 
         public enum SortBy
@@ -408,7 +405,7 @@ namespace DeskFrame
                     };
                     timer.Tick += (s, args) =>
                     {
-                        if (!_dragdropIntoFolder) ;
+                        if (!_dragdropIntoFolder)
                         {
                             Dispatcher.InvokeAsync(() =>
                             {
@@ -1591,7 +1588,6 @@ namespace DeskFrame
             titleStackPanel.MouseEnter += (s, e) => AnimateSymbolIcon(frameTypeSymbol, Instance.TitleFontSize, 1, 5);
             titleStackPanel.MouseLeave += (s, e) => AnimateSymbolIcon(frameTypeSymbol, 0, 0, 0);
 
-            _checkForChages = true;
             FileItems = new ObservableCollection<FileItem>();
             string appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeskFrame"
             );
@@ -3563,7 +3559,7 @@ namespace DeskFrame
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return "";
             }
@@ -3576,8 +3572,7 @@ namespace DeskFrame
             UpdateIconVisibility();
             AnimateChevron(_isMinimized, true, 0.01); // When 0 docked window won't open
             KeepWindowBehind();
-            RegistryHelper rgh = new RegistryHelper("DeskFrame");
-            bool toBlur = true;
+            //RegistryHelper rgh = new RegistryHelper("DeskFrame");
             //if (rgh.KeyExistsRoot("blurBackground"))
             //{
             //    toBlur = (bool)rgh.ReadKeyValueRoot("blurBackground");

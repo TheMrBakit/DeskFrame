@@ -604,7 +604,7 @@ namespace DeskFrame
             {
                 _frame.AnimateGrayScale(_instance.MaxGrayScaleStrength, 0);
             }
-            else if (_instance.GrayScaleEnabled != null)
+            else
             {
                 _frame.AnimateGrayScale(0, _instance.MaxGrayScaleStrength);
             }
