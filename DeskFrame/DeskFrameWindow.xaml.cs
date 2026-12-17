@@ -91,7 +91,7 @@ namespace DeskFrame
         private FileItem? _draggedItem;
         private FileItem? _itemUnderCursor;
         private FileItem? _itemCurrentlyRenaming;
-        string _dropIntoFolderPath;
+        string? _dropIntoFolderPath;
         FrameworkElement? _lastBorder;
         private bool _isRenaming = true;
         private bool _isTopmost = false;
@@ -126,28 +126,28 @@ namespace DeskFrame
         private CancellationTokenSource _cts = new CancellationTokenSource();
         private CancellationTokenSource loadFilesCancellationToken = new CancellationTokenSource();
         private CancellationTokenSource _changeIconSizeCts = new CancellationTokenSource();
-        private CancellationTokenSource _adjustPositionCts;
+        private CancellationTokenSource? _adjustPositionCts;
         public DeskFrameWindow? WonRight;
         public DeskFrameWindow? WonLeft;
 
         ContextMenu contextMenu = new ContextMenu();
-        MenuItem nameMenuItem;
-        MenuItem dateModifiedMenuItem;
-        MenuItem dateCreatedMenuItem;
-        MenuItem fileTypeMenuItem;
-        MenuItem fileSizeMenuItem;
-        MenuItem ascendingMenuItem;
-        MenuItem descendingMenuItem;
-        MenuItem CustomItemOrderMenuItem;
-        MenuItem folderOrderMenuItem;
-        MenuItem folderFirstMenuItem;
-        MenuItem folderLastMenuItem;
-        MenuItem folderNoneMenuItem;
+        MenuItem? nameMenuItem;
+        MenuItem? dateModifiedMenuItem;
+        MenuItem? dateCreatedMenuItem;
+        MenuItem? fileTypeMenuItem;
+        MenuItem? fileSizeMenuItem;
+        MenuItem? ascendingMenuItem;
+        MenuItem? descendingMenuItem;
+        MenuItem? CustomItemOrderMenuItem;
+        MenuItem? folderOrderMenuItem;
+        MenuItem? folderFirstMenuItem;
+        MenuItem? folderLastMenuItem;
+        MenuItem? folderNoneMenuItem;
 
-        private string _fileCount;
+        private string? _fileCount;
         private int _folderCount = 0;
         private DateTime _lastUpdated;
-        private string _folderSize;
+        private string? _folderSize;
         private double _windowsScalingFactor;
 
         public enum SortBy
@@ -2394,7 +2394,7 @@ namespace DeskFrame
                         FirstRowByLastAccessed(FileItems, Instance.LastAccessedFiles, ItemPerRow);
                     }
                     _lastUpdated = DateTime.Now;
-                    int hiddenCount = Int32.Parse(_fileCount) - (FileItems.Count - _folderCount);
+                    int hiddenCount = Int32.Parse(_fileCount ?? "0") - (FileItems.Count - _folderCount);
                     if (hiddenCount > 0)
                     {
                         _fileCount += $" ({hiddenCount} hidden)";
@@ -3796,33 +3796,54 @@ namespace DeskFrame
 
         private void UpdateIcons()
         {
-            nameMenuItem.Icon = (Instance.SortBy == 1 || Instance.SortBy == 2)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            if (nameMenuItem != null)
+            {
+                nameMenuItem.Icon = (Instance.SortBy == 1 || Instance.SortBy == 2)
+                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            }
 
-            dateModifiedMenuItem.Icon = (Instance.SortBy == 3 || Instance.SortBy == 4)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            if (dateModifiedMenuItem != null)
+            {
+                dateModifiedMenuItem.Icon = (Instance.SortBy == 3 || Instance.SortBy == 4)
+                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            }
 
-            dateCreatedMenuItem.Icon = (Instance.SortBy == 5 || Instance.SortBy == 6)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            if (dateCreatedMenuItem != null)
+            {
+                dateCreatedMenuItem.Icon = (Instance.SortBy == 5 || Instance.SortBy == 6)
+                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            }
 
-            fileTypeMenuItem.Icon = (Instance.SortBy == 7 || Instance.SortBy == 8)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            if (fileTypeMenuItem != null)
+            {
+                fileTypeMenuItem.Icon = (Instance.SortBy == 7 || Instance.SortBy == 8)
+                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            }
 
-            fileSizeMenuItem.Icon = (Instance.SortBy == 9 || Instance.SortBy == 10)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            if (fileSizeMenuItem != null)
+            {
+                fileSizeMenuItem.Icon = (Instance.SortBy == 9 || Instance.SortBy == 10)
+                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            }
 
-            ascendingMenuItem.Icon = (Instance.SortBy % 2 != 0)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            if (ascendingMenuItem != null)
+            {
+                ascendingMenuItem.Icon = (Instance.SortBy % 2 != 0)
+                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            }
 
-            descendingMenuItem.Icon = (Instance.SortBy % 2 == 0)
-                ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
-                : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            if (descendingMenuItem != null)
+            {
+                descendingMenuItem.Icon = (Instance.SortBy % 2 == 0)
+                    ? new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Filled = true }
+                    : new SymbolIcon { Symbol = SymbolRegular.CircleSmall20, Foreground = Brushes.Transparent };
+            }
 
             if (folderNoneMenuItem != null)
             {
