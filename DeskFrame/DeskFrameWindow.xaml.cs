@@ -1271,6 +1271,16 @@ namespace DeskFrame
                 ScreenToClient(GetParent(hwnd), ref pt);
                 SetWindowPos(hwnd, IntPtr.Zero, pt.X, pt.Y, 0, 0,
                              SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+                // Persist the snap-corrected position: the snap fires after the mouse is
+                // released, and Window_LocationChanged only persists while the button is
+                // held, so the saved geometry went stale and opening Frame Settings snapped
+                // the frame back to the old spot. BeginInvoke reads this.Left/Top after the
+                // WM_MOVE is processed, matching the existing persistence convention.
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    Instance.PosX = this.Left;
+                    Instance.PosY = this.Top;
+                }));
             }
 
         }
