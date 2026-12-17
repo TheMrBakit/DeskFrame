@@ -21,14 +21,14 @@ namespace DeskFrame.Core
         private int _maxHeight = 40;
         private TextTrimming _textTrimming = TextTrimming.CharacterEllipsis;
         private string? _displayName;
-        private string? _name;
+        private string _name = string.Empty;
         public string? FullPath { get; set; }
         public BitmapSource? Thumbnail { get; set; }
         public DateTime DateModified { get; set; }
         public DateTime DateCreated { get; set; }
         public string? FileType { get; set; }
         public long ItemSize { get; set; }
-        public string DisplaySize { get; set; }
+        public string DisplaySize { get; set; } = string.Empty;
 
         public string Name
         {

@@ -17,7 +17,7 @@ namespace DeskFrame
             this.Left = left + (width - this.Width) / 2;
             this.Top = top + (height - this.Height) / 2;
 
-            var v = Assembly.GetExecutingAssembly().GetName().Version;
+            var v = Assembly.GetExecutingAssembly().GetName().Version!;
             VersionTextBlock.Text = $"Version {v.Major}.{v.Minor}.{v.Build}";
         }
 

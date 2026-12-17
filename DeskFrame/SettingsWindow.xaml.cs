@@ -12,10 +12,8 @@ namespace DeskFrame
     public partial class SettingsWindow : FluentWindow
     {
         InstanceController _controller;
-        DeskFrameWindow _dWindows;
-        Instance _instance;
+        DeskFrameWindow? _dWindows;
         MainWindow _window;
-        ContextMenu ManageFrameContextMenu;
         public SettingsWindow(InstanceController controller, MainWindow window)
         {
             InitializeComponent();
@@ -32,8 +30,8 @@ namespace DeskFrame
             _window = window;
             _controller = controller;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) blurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
-            if (_controller.reg.KeyExistsRoot("AutoUpdate")) AutoUpdateToggleSwitch.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("AutoUpdate");
-            if (_controller.reg.KeyExistsRoot("DoubleClickToHide")) DoubleClickToHideSwitch.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("DoubleClickToHide");
+            if (_controller.reg.KeyExistsRoot("AutoUpdate")) AutoUpdateToggleSwitch.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("AutoUpdate")!;
+            if (_controller.reg.KeyExistsRoot("DoubleClickToHide")) DoubleClickToHideSwitch.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("DoubleClickToHide")!;
         }
 
         private void blurToggle_CheckChanged(object sender, System.Windows.RoutedEventArgs e)
@@ -91,7 +89,7 @@ namespace DeskFrame
 
         private void ManageFrameButton_Click(object sender, RoutedEventArgs e)
         {
-            ManageFrameContextMenu = new ContextMenu();
+            var ManageFrameContextMenu = new ContextMenu();
             List<MenuItem> menuItems = new List<MenuItem>();
             foreach (var frame in _controller._subWindows)
             {
@@ -139,7 +137,7 @@ namespace DeskFrame
         {
             if (_dWindows != null) _dWindows.Close();
 
-            _instance = new Instance("Default Style", true);
+            var _instance = new Instance("Default Style", true);
             _instance.SettingDefault = true;
             _instance.Folder = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
 
@@ -152,7 +150,7 @@ namespace DeskFrame
             _dWindows.Left = this.Width + this.Left + 10;
             _dWindows.Top = this.Top;
         }
-        private void Window_LocationChanged(object sender, EventArgs e)
+        private void Window_LocationChanged(object? sender, EventArgs e)
         {
             if (_dWindows != null)
             {

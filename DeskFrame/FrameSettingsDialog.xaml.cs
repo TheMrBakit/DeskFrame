@@ -447,6 +447,8 @@ namespace DeskFrame
 
                 PositionX_NumberBox.Value = _originalInstance.PosX;
                 PositionY_NumberBox.Value = _originalInstance.PosY;
+                FrameWidth_NumberBox.Value = _originalInstance.Width;
+                FrameHeight_NumberBox.Value = _originalInstance.Height;
 
                 _instance.Folder = _originalInstance.Folder;
                 _instance.Name = _originalInstance.Name;
@@ -604,7 +606,7 @@ namespace DeskFrame
             {
                 _frame.AnimateGrayScale(_instance.MaxGrayScaleStrength, 0);
             }
-            else if (_instance.GrayScaleEnabled != null)
+            else
             {
                 _frame.AnimateGrayScale(0, _instance.MaxGrayScaleStrength);
             }
