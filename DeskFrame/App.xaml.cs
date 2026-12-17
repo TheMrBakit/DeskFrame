@@ -13,7 +13,7 @@ namespace DeskFrame
     /// </summary>
     public partial class App : Application
     {
-        private DispatcherTimer updateTimer;
+        private DispatcherTimer? updateTimer;
         public RegistryHelper reg = new RegistryHelper("DeskFrame");
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -60,7 +60,7 @@ namespace DeskFrame
             };
             updateTimer.Tick += async (_, _) =>
             {
-                if (reg.KeyExistsRoot("AutoUpdate") && (bool)reg.ReadKeyValueRoot("AutoUpdate"))
+                if (reg.KeyExistsRoot("AutoUpdate") && (bool)reg.ReadKeyValueRoot("AutoUpdate")!)
                 {
                     await Updater.CheckUpdateAsync("https://api.github.com/repos/PinchToDebug/DeskFrame/releases/latest",true);
                 }

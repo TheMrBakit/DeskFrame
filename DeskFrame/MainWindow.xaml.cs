@@ -17,8 +17,8 @@ namespace DeskFrame
         bool startOnLogin;
         bool reseted = false;
         private uint _taskbarRestartMessage;
-        public static InstanceController _controller;
-        private LowLevelMouseHook _lowLevelMouseHook;
+        public static InstanceController _controller = null!;
+        private LowLevelMouseHook? _lowLevelMouseHook;
         private static bool _doubleClickToHide;
         private DateTime _lastDoubleClickTime = DateTime.MinValue;
 
@@ -44,7 +44,7 @@ namespace DeskFrame
             }
             else
             {
-                _lowLevelMouseHook.Stop();
+                _lowLevelMouseHook?.Stop();
             }
         }
 
@@ -55,11 +55,11 @@ namespace DeskFrame
             versionHeader.Header += " " + Process.GetCurrentProcess().MainModule!.FileVersionInfo.FileVersion!.ToString();
             _controller = new InstanceController();
             _controller.InitInstances();
-            if (_controller.reg.KeyExistsRoot("startOnLogin")) startOnLogin = (bool)_controller.reg.ReadKeyValueRoot("startOnLogin");
+            if (_controller.reg.KeyExistsRoot("startOnLogin")) startOnLogin = (bool)_controller.reg.ReadKeyValueRoot("startOnLogin")!;
             AutorunToggle.IsChecked = startOnLogin;
             // if (_controller.reg.KeyExistsRoot("blurBackground")) BlurToggle.IsChecked = (bool)_controller.reg.ReadKeyValueRoot("blurBackground");
-            if (_controller.reg.KeyExistsRoot("DoubleClickToHide")) DoubleClickToHide = (bool)_controller.reg.ReadKeyValueRoot("DoubleClickToHide");
-            if (_controller.reg.KeyExistsRoot("AutoUpdate") && (bool)_controller.reg.ReadKeyValueRoot("AutoUpdate"))
+            if (_controller.reg.KeyExistsRoot("DoubleClickToHide")) DoubleClickToHide = (bool)_controller.reg.ReadKeyValueRoot("DoubleClickToHide")!;
+            if (_controller.reg.KeyExistsRoot("AutoUpdate") && (bool)_controller.reg.ReadKeyValueRoot("AutoUpdate")!)
             {
                 Update();
                 Debug.WriteLine("Auto update checking for update");

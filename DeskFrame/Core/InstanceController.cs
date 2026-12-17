@@ -98,7 +98,7 @@ public class InstanceController
     {
         if (reg.KeyExistsRoot("blurBackground"))
         {
-            ChangeBlur((bool)reg.ReadKeyValueRoot("blurBackground"));
+            ChangeBlur((bool)reg.ReadKeyValueRoot("blurBackground")!);
         }
     }
     public void WriteInstanceToKey(Instance instance)

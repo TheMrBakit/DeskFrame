@@ -8,7 +8,7 @@ public class RegistryHelper
     {
         this.regKeyName = regkeyname;
     }
-    public void WriteToRegistry(string keyName, object value, Instance instance)
+    public void WriteToRegistry(string keyName, object? value, Instance instance)
     {
         try
         {
@@ -19,7 +19,7 @@ public class RegistryHelper
             }
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(instance.GetKeyLocation()))
             {
-                key.SetValue(keyName, value);
+                key.SetValue(keyName, value!);
             }
             //  Debug.WriteLine($"wrote key: {keyName}\t value: {value}\nto: {instance.GetKeyLocation()}");
         }
@@ -86,7 +86,7 @@ public class RegistryHelper
         }
     }
 
-    public void WriteIntArrayToRegistry(string keyName, int[] values, Instance instance)
+    public void WriteIntArrayToRegistry(string keyName, int[]? values, Instance instance)
     {
         try
         {
@@ -110,13 +110,13 @@ public class RegistryHelper
         }
         catch { }
     }
-    public void WriteToRegistryRoot(string keyName, object value)
+    public void WriteToRegistryRoot(string keyName, object? value)
     {
         try
         {
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey($"SOFTWARE\\{regKeyName}"))
             {
-                key.SetValue(keyName, value);
+                key.SetValue(keyName, value!);
             }
         }
         catch { }
@@ -172,7 +172,7 @@ public class RegistryHelper
             return false;
         }
     }
-    public object ReadKeyValueRoot(string keyName)
+    public object? ReadKeyValueRoot(string keyName)
     {
         try
         {
@@ -211,7 +211,7 @@ public class RegistryHelper
             return null;
         }
     }
-    public object ReadKeyValueRootInt(string keyName)
+    public object? ReadKeyValueRootInt(string keyName)
     {
         try
         {
@@ -219,7 +219,11 @@ public class RegistryHelper
             {
                 if (key != null)
                 {
-                    return Int32.Parse(key.GetValue(keyName).ToString());
+                    var raw = key.GetValue(keyName);
+                    if (raw != null)
+                    {
+                        return Int32.Parse(Convert.ToString(raw)!);
+                    }
                 }
             }
 

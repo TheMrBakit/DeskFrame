@@ -31,7 +31,7 @@ namespace DeskFrame.Util
         [DllImport("user32.dll")]
         public static extern IntPtr WindowFromPoint(POINT Point);
         [DllImport("user32.dll", SetLastError = true)]
-        public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+        public static extern IntPtr FindWindow(string? lpClassName, string? lpWindowName);
         [DllImport("user32.dll")]
         public static extern bool ScreenToClient(IntPtr hWnd, ref POINT lpPoint);
 
@@ -135,7 +135,7 @@ namespace DeskFrame.Util
             return true;
         }
         [DllImport("user32.dll", SetLastError = true)]
-        public static extern IntPtr FindWindowEx(IntPtr hWndParent, IntPtr hWndChildAfter, string lpszClass, string lpszWindow);
+        public static extern IntPtr FindWindowEx(IntPtr hWndParent, IntPtr hWndChildAfter, string? lpszClass, string? lpszWindow);
         public const int WM_NCACTIVATE = 0x0086;
         public const uint WM_SETREDRAW = 0x000B;
         public const int WM_MOUSEACTIVATE = 0x0021;
