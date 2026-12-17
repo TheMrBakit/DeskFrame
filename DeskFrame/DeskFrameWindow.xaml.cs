@@ -1992,6 +1992,19 @@ namespace DeskFrame
         {
             double currentHeight = this.ActualHeight;
 
+            // Pin content height for the duration of the animation so the
+            // WrapPanel/ScrollViewer doesn't re-layout every frame — the window
+            // clip does the visual work, which keeps minimize/restore smooth.
+            // Skipped when animation is OFF (instant, nothing to smooth).
+            if (animationSpeed != 0)
+            {
+                double pinnedHeight = Math.Max(currentHeight, targetHeight);
+                showFolder.Height = pinnedHeight;
+                showFolder.VerticalAlignment = VerticalAlignment.Top;
+                showFolderInGrid.Height = pinnedHeight;
+                showFolderInGrid.VerticalAlignment = VerticalAlignment.Top;
+            }
+
             var freezeAnimation = new DoubleAnimation
             {
                 To = currentHeight,
@@ -2011,6 +2024,10 @@ namespace DeskFrame
             animation.Completed += (s, e) =>
             {
                 _canAnimate = true;
+                showFolder.ClearValue(HeightProperty);
+                showFolder.ClearValue(VerticalAlignmentProperty);
+                showFolderInGrid.ClearValue(HeightProperty);
+                showFolderInGrid.ClearValue(VerticalAlignmentProperty);
                 if (targetHeight == titleBar.Height)
                 {
                     scrollViewer.ScrollToTop();
