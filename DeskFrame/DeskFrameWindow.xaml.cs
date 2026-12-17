@@ -1338,6 +1338,7 @@ namespace DeskFrame
             var interopHelper = new WindowInteropHelper(this);
             interopHelper.EnsureHandle();
             IntPtr hwnd = interopHelper.Handle;
+            if (Instance.Width <= 0 || Instance.Height <= 0) return; // never collapse a frame to a zero size
             double posX = Instance.PosX;
             double posY = Instance.PosY;
 
@@ -3979,9 +3980,21 @@ namespace DeskFrame
                         Registry.CurrentUser.DeleteSubKeyTree(Instance.GetKeyLocation());
                     }
                     MainWindow._controller.RemoveInstance(Instance, this);
-                    if (Instance.IsShortcutsOnly)
+                    if (Instance.IsShortcutsOnly && Directory.Exists(Instance.Folder))
                     {
-                        Directory.Delete(Instance.Folder, true);
+                        try
+                        {
+                            // Only clean up a leftover empty shortcut container;
+                            // never recursively delete folders that hold user content (upstream issue #160).
+                            if (!Directory.EnumerateFileSystemEntries(Instance.Folder).Any())
+                            {
+                                Directory.Delete(Instance.Folder, false);
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            // Folder locked or in use; leave it for the user to remove.
+                        }
                     }
                     this.Close();
 
