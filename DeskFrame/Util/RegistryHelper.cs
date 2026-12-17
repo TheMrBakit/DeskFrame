@@ -23,7 +23,7 @@ public class RegistryHelper
             }
             //  Debug.WriteLine($"wrote key: {keyName}\t value: {value}\nto: {instance.GetKeyLocation()}");
         }
-        catch { }
+        catch (Exception ex) { Debug.WriteLine($"WriteToRegistry failed ({instance.Name}/{keyName}): {ex.Message}"); }
     }
     public void WriteMultiLineTupleRegistry(string keyName, List<Tuple<string, string>> list, Instance instance)
     {
@@ -55,9 +55,7 @@ public class RegistryHelper
                 key.SetValue(keyName, values, RegistryValueKind.MultiString);
             }
         }
-        catch
-        {
-        }
+        catch (Exception ex) { Debug.WriteLine($"WriteMultiLineTupleRegistry failed ({instance.Name}/{keyName}): {ex.Message}"); }
     }
 
     public void WriteMultiLineRegistry(string keyName, List<string> list, Instance instance)
@@ -81,9 +79,7 @@ public class RegistryHelper
                 }
             }
         }
-        catch
-        {
-        }
+        catch (Exception ex) { Debug.WriteLine($"WriteMultiLineRegistry failed ({instance?.Name}/{keyName}): {ex.Message}"); }
     }
 
     public void WriteIntArrayToRegistry(string keyName, int[]? values, Instance instance)
@@ -108,7 +104,7 @@ public class RegistryHelper
                 key.SetValue(keyName, string.Join(",", values));
             }
         }
-        catch { }
+        catch (Exception ex) { Debug.WriteLine($"WriteIntArrayToRegistry failed ({instance?.Name}/{keyName}): {ex.Message}"); }
     }
     public void WriteToRegistryRoot(string keyName, object? value)
     {
@@ -119,7 +115,7 @@ public class RegistryHelper
                 key.SetValue(keyName, value!);
             }
         }
-        catch { }
+        catch (Exception ex) { Debug.WriteLine($"WriteToRegistryRoot failed ({regKeyName}/{keyName}): {ex.Message}"); }
     }
     public bool KeyExists(string keyName, Instance instance)
     {

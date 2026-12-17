@@ -439,7 +439,7 @@ namespace DeskFrame
                                     }
                                 }
                             }
-                            catch { }
+                            catch (Exception ex) { Debug.WriteLine($"Selection state update failed: {ex.Message}"); }
                         });
                     }
                     else
@@ -1393,7 +1393,7 @@ namespace DeskFrame
                                   SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW | sizeFlags);
                 }, token);
             }
-            catch { }
+            catch (Exception ex) { Debug.WriteLine($"Settings-open positioning failed: {ex.Message}"); }
         }
         public async void AdjustPosition()
         {
@@ -2460,7 +2460,7 @@ namespace DeskFrame
                         LoadingProgressRing.IsIndeterminate = false;
                     };
                 }
-                catch { }
+                catch (Exception ex) { Debug.WriteLine($"Fade-out handler wiring failed: {ex.Message}"); }
 
                 fadeOut.Begin();
             }
@@ -2972,7 +2972,7 @@ namespace DeskFrame
                             scm.ContextMenuRenameSelected -= renameHandler;
                         }
                     }
-                    catch { }
+                    catch (Exception ex) { Debug.WriteLine($"Rename handler failed: {ex.Message}"); }
                 };
                 scm.ContextMenuRenameSelected += renameHandler;
                 if (clickedFileItem != null)
