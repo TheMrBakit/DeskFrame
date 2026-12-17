@@ -819,13 +819,13 @@ public class Instance : INotifyPropertyChanged
             RegistryHelper helper = new RegistryHelper("DeskFrame");
 
             var v = helper.ReadKeyValueRoot("IdleOpacity");
-            if (v != null) _idleOpacity = double.Parse(Convert.ToString(v));
+            if (v != null) _idleOpacity = double.Parse(Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("AnimationSpeed");
-            if (v != null) _animationSpeed = double.Parse(Convert.ToString(v));
+            if (v != null) _animationSpeed = double.Parse(Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("MaxGrayScaleStrength");
-            if (v != null) _maxGrayscaleStrength = double.Parse(Convert.ToString(v));
+            if (v != null) _maxGrayscaleStrength = double.Parse(Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("GrayScaleEnabled");
             if (v != null) _grayScaleEnabled = (bool)v;
@@ -834,10 +834,10 @@ public class Instance : INotifyPropertyChanged
             if (v != null) _grayScaleEnabled_InactiveOnly = (bool)v;
 
             v = helper.ReadKeyValueRoot("TitleFontFamily");
-            if (v != null) _titleFontFamily = Convert.ToString(v);
+            if (v != null) _titleFontFamily = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("ItemFontFamily");
-            if (v != null) _itemFontFamily = Convert.ToString(v);
+            if (v != null) _itemFontFamily = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("ShowHiddenFiles");
             if (v != null) _showHiddenFiles = (bool)v;
@@ -867,52 +867,52 @@ public class Instance : INotifyPropertyChanged
             if (v != null) _activeTitleTextEnabled = (bool)v;
 
             v = helper.ReadKeyValueRoot("TitleTextAlignment");
-            if (v != null) _titleTextAlignment = (Forms.HorizontalAlignment)Enum.Parse(typeof(Forms.HorizontalAlignment), Convert.ToString(v));
+            if (v != null) _titleTextAlignment = (Forms.HorizontalAlignment)Enum.Parse(typeof(Forms.HorizontalAlignment), Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("FileFilterRegex");
-            if (v != null) _fileFilterRegex = Convert.ToString(v);
+            if (v != null) _fileFilterRegex = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("FileFilterHideRegex");
-            if (v != null) _fileFilterHideRegex = Convert.ToString(v);
+            if (v != null) _fileFilterHideRegex = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("TitleBarColor");
-            if (v != null) _titleBarColor = Convert.ToString(v);
+            if (v != null) _titleBarColor = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("TitleTextColor");
-            if (v != null) _titleTextColor = Convert.ToString(v);
+            if (v != null) _titleTextColor = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("ListViewBackgroundColor");
-            if (v != null) _listViewBackgroundColor = Convert.ToString(v);
+            if (v != null) _listViewBackgroundColor = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("ActiveBackgroundColor");
-            if (v != null) _activeBackgroundColor = Convert.ToString(v);
+            if (v != null) _activeBackgroundColor = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("ActiveTitleTextColor");
-            if (v != null) _activeTitleTextColor = Convert.ToString(v);
+            if (v != null) _activeTitleTextColor = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("ActiveBorderColor");
-            if (v != null) _activeBorderColor = Convert.ToString(v);
+            if (v != null) _activeBorderColor = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("ListViewFontColor");
-            if (v != null) _listViewFontColor = Convert.ToString(v);
+            if (v != null) _listViewFontColor = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("ListViewFontShadowColor");
-            if (v != null) _listViewFontShadowColor = Convert.ToString(v);
+            if (v != null) _listViewFontShadowColor = Convert.ToString(v)!;
 
             v = helper.ReadKeyValueRoot("Opacity");
-            if (v != null) _opacity = int.Parse(Convert.ToString(v));
+            if (v != null) _opacity = int.Parse(Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("SortBy");
-            if (v != null) _sortBy = int.Parse(Convert.ToString(v));
+            if (v != null) _sortBy = int.Parse(Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("FolderOrder");
-            if (v != null) _folderOrder = int.Parse(Convert.ToString(v));
+            if (v != null) _folderOrder = int.Parse(Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("TitleFontSize");
-            if (v != null) _titleFontSize = double.Parse(Convert.ToString(v));
+            if (v != null) _titleFontSize = double.Parse(Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("IconSize");
-            if (v != null) _iconSize = int.Parse(Convert.ToString(v));
+            if (v != null) _iconSize = int.Parse(Convert.ToString(v)!);
         }
     }
     protected void OnPropertyChanged(string propertyName, string? value)
