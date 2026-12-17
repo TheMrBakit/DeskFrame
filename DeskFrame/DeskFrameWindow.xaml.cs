@@ -2250,7 +2250,7 @@ namespace DeskFrame
                     var directories = dirInfo.GetDirectories();
                     _folderCount = directories.Count();
                     _fileCount = dirInfo.GetFiles().Count().ToString();
-                    _folderSize = !Instance.CheckFolderSize ? "" : Task.Run(() => BytesToStringAsync(dirInfo.EnumerateFiles("*", SearchOption.AllDirectories).Sum(file => file.Length))).Result; var filteredFiles = files.Cast<FileSystemInfo>()
+                    _folderSize = !Instance.CheckFolderSize ? "" : BytesToString(dirInfo.EnumerateFiles("*", SearchOption.AllDirectories).Sum(file => file.Length)); var filteredFiles = files.Cast<FileSystemInfo>()
                                 .Concat(directories)
                                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                                 .ToList();
@@ -2328,10 +2328,7 @@ namespace DeskFrame
                         else if (entry is DirectoryInfo directoryInfo && Instance.CheckFolderSize)
                             size = await Task.Run(() => GetDirectorySize(directoryInfo, loadFiles_cts));
                         size = size > int.MaxValue ? int.MaxValue : size;
-
-                        string displaySize = entry is FileInfo ? await BytesToStringAsync(size)
-                                                               : Instance.CheckFolderSize ? await BytesToStringAsync(size)
-                                                                                          : "";
+                        string displaySize = entry is FileInfo || Instance.CheckFolderSize ? BytesToString(size) : "";
                         var thumbnail = await GetThumbnailAsync(entry.FullName);
                         bool isFile = entry is FileInfo;
                         string actualExt = isFile ? Path.GetExtension(entry.Name) : string.Empty;
@@ -2400,13 +2397,10 @@ namespace DeskFrame
                         _fileCount += $" ({hiddenCount} hidden)";
                     }
                     SortItems();
-                    await Task.Run(async () =>
+                    await Task.Delay(200);
+                    Dispatcher.Invoke(() =>
                     {
-                        await Task.Delay(200);
-                        Dispatcher.Invoke(() =>
-                        {
-                            LoadingProgressRingFade(false);
-                        });
+                        LoadingProgressRingFade(false);
                     });
                     Debug.WriteLine("LOADEDDDDDDDD");
                 });
@@ -4247,27 +4241,29 @@ namespace DeskFrame
         }
         public Task<string> BytesToStringAsync(long byteCount)
         {
-            return Task.Run(() =>
+            return Task.Run(() => BytesToString(byteCount));
+        }
+
+        private static string BytesToString(long byteCount)
+        {
+            double kilobytes = byteCount / 1024.0;
+            string formattedKilobytes;
+            try
             {
-                double kilobytes = byteCount / 1024.0;
-                string formattedKilobytes;
+                formattedKilobytes = kilobytes.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
+            }
+            catch
+            {
                 try
                 {
-                    formattedKilobytes = kilobytes.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
+                    formattedKilobytes = kilobytes.ToString("#,0", System.Globalization.CultureInfo.CurrentCulture).Replace(",", " ");
                 }
                 catch
                 {
-                    try
-                    {
-                        formattedKilobytes = kilobytes.ToString("#,0", System.Globalization.CultureInfo.CurrentCulture).Replace(",", " ");
-                    }
-                    catch
-                    {
-                        formattedKilobytes = kilobytes.ToString("#,0").Replace(",", " ");
-                    }
+                    formattedKilobytes = kilobytes.ToString("#,0").Replace(",", " ");
                 }
-                return formattedKilobytes + " KB";
-            });
+            }
+            return formattedKilobytes + " KB";
         }
 
         private void FileListView_PreviewMouseUp(object sender, MouseButtonEventArgs e)
