@@ -2329,7 +2329,8 @@ namespace DeskFrame
                         else if (entry is DirectoryInfo directoryInfo && Instance.CheckFolderSize)
                             size = await Task.Run(() => GetDirectorySize(directoryInfo, loadFiles_cts));
                         size = size > int.MaxValue ? int.MaxValue : size;
-                        string displaySize = entry is FileInfo || Instance.CheckFolderSize ? BytesToString(size) : "";
+
+                        string displaySize = entry is FileInfo || Instance.CheckFolderSize ? BytesToString(size) : "";
                         var thumbnail = await GetThumbnailAsync(entry.FullName);
                         bool isFile = entry is FileInfo;
                         string actualExt = isFile ? Path.GetExtension(entry.Name) : string.Empty;
@@ -4195,8 +4196,8 @@ namespace DeskFrame
             {
                 if (showFolder.Visibility == Visibility.Visible)
                 {
-                    changeItemView.Header = Lang.TitleBarContextMenu_GridView;
-                    changeItemView.Icon = new SymbolIcon { Symbol = SymbolRegular.Grid20 };
+                    changeItemView.Header = Lang.TitleBarContextMenu_DetailsView;
+                    changeItemView.Icon = new SymbolIcon { Symbol = SymbolRegular.AppsList20 };
                     showFolderInGrid.Visibility = Visibility.Visible;
                     showFolder.Visibility = Visibility.Hidden;
                     Instance.ShowInGrid = !Instance.ShowInGrid;
@@ -4206,8 +4207,8 @@ namespace DeskFrame
                     Instance.ShowInGrid = !Instance.ShowInGrid;
                     showFolder.Visibility = Visibility.Visible;
                     showFolderInGrid.Visibility = Visibility.Hidden;
-                    changeItemView.Header = Lang.TitleBarContextMenu_DetailsView;
-                    changeItemView.Icon = new SymbolIcon { Symbol = SymbolRegular.AppsList20 };
+                    changeItemView.Header = Lang.TitleBarContextMenu_GridView;
+                    changeItemView.Icon = new SymbolIcon { Symbol = SymbolRegular.Grid20 };
                 }
             };
 
