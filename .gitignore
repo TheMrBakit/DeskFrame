@@ -178,6 +178,7 @@ DocProject/Help/html
 
 # Click-Once directory
 publish/
+publish-win-x64/
 
 # Publish Web Output
 *.[Pp]ublish.xml
