@@ -1359,7 +1359,19 @@ namespace DeskFrame
 
                     if (token.IsCancellationRequested) return;
                     ScreenToClient(shellView, ref pt);
-
+                    // Skip when the window already sits at the saved geometry (within 3 px):
+                    // Frame Settings init re-applies PosX/PosY/Width/Height via ChangePosition,
+                    // which made the frame visibly jump to (possibly stale) saved values on open.
+                    Interop.RECT curRect;
+                    Interop.GetWindowRect(hwnd, out curRect);
+                    POINT curClient = new POINT { X = curRect.Left, Y = curRect.Top };
+                    ScreenToClient(shellView, ref curClient);
+                    if (Math.Abs(curClient.X - pt.X) <= 3 && Math.Abs(curClient.Y - pt.Y) <= 3
+                        && Math.Abs((curRect.Right - curRect.Left) - (int)Instance.Width) <= 3
+                        && Math.Abs((curRect.Bottom - curRect.Top) - (int)Instance.Height) <= 3)
+                    {
+                        return;
+                    }
                     SetWindowPos(hwnd, IntPtr.Zero,
                                  pt.X, pt.Y,
                                 (int)Instance.Width, (int)Instance.Height,
