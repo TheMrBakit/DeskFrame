@@ -1376,16 +1376,21 @@ namespace DeskFrame
                     Interop.GetWindowRect(hwnd, out curRect);
                     POINT curClient = new POINT { X = curRect.Left, Y = curRect.Top };
                     ScreenToClient(shellView, ref curClient);
-                    if (Math.Abs(curClient.X - pt.X) <= 3 && Math.Abs(curClient.Y - pt.Y) <= 3
-                        && Math.Abs((curRect.Right - curRect.Left) - (int)Instance.Width) <= 3
-                        && Math.Abs((curRect.Bottom - curRect.Top) - (int)Instance.Height) <= 3)
+                    bool sizeMatches = _isMinimized
+                        || (Math.Abs((curRect.Right - curRect.Left) - (int)Instance.Width) <= 3
+                            && Math.Abs((curRect.Bottom - curRect.Top) - (int)Instance.Height) <= 3);
+                    if (Math.Abs(curClient.X - pt.X) <= 3 && Math.Abs(curClient.Y - pt.Y) <= 3 && sizeMatches)
                     {
                         return;
                     }
+                    // A minimized frame's live height is the title bar and never matches the
+                    // saved height; applying the size would un-minimize (visibly move) the
+                    // frame every time Frame Settings opens. Position-only while minimized.
+                    uint sizeFlags = _isMinimized ? SWP_NOSIZE : 0u;
                     SetWindowPos(hwnd, IntPtr.Zero,
                                  pt.X, pt.Y,
                                 (int)Instance.Width, (int)Instance.Height,
-                                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW | sizeFlags);
                 }, token);
             }
             catch { }
