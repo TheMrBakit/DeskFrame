@@ -3734,6 +3734,12 @@ namespace DeskFrame
             //    }
             //);
             HandleWindowMove(true);
+            // Slions.VirtualDesktop 6.9.2 COM path corrupts the heap on this PC when
+            // 2+ frames run (0xc0000374 in ntdll ~20s after startup). Verified
+            // workaround: skip the virtual-desktop block; frames show on all desktops.
+            const bool useVirtualDesktop = false;
+            if (useVirtualDesktop)
+            {
             try
             {
 
@@ -3772,6 +3778,12 @@ namespace DeskFrame
             catch
             {
                 VirtualDesktopSupported = false;
+            }
+            }
+            else
+            {
+                // VD disabled: frames are shown on every virtual desktop.
+                this.Show();
             }
             if (Instance.Folder == "empty")
             {
