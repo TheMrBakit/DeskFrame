@@ -2249,7 +2249,7 @@ namespace DeskFrame
                     var files = dirInfo.GetFiles();
                     var directories = dirInfo.GetDirectories();
                     _folderCount = directories.Count();
-                    _fileCount = dirInfo.GetFiles().Count().ToString();
+                    _fileCount = files.Length.ToString();
                     _folderSize = !Instance.CheckFolderSize ? "" : BytesToString(dirInfo.EnumerateFiles("*", SearchOption.AllDirectories).Sum(file => file.Length)); var filteredFiles = files.Cast<FileSystemInfo>()
                                 .Concat(directories)
                                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
