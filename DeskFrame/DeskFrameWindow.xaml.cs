@@ -88,11 +88,11 @@ namespace DeskFrame
 
 
         private List<FileItem> _selectedItems = new List<FileItem>();
-        private FileItem _draggedItem;
-        private FileItem _itemUnderCursor;
-        private FileItem _itemCurrentlyRenaming;
+        private FileItem? _draggedItem;
+        private FileItem? _itemUnderCursor;
+        private FileItem? _itemCurrentlyRenaming;
         string _dropIntoFolderPath;
-        FrameworkElement _lastBorder;
+        FrameworkElement? _lastBorder;
         private bool _isRenaming = true;
         private bool _isTopmost = false;
         private bool _isRenamingFromContextMenu = false;
@@ -127,8 +127,8 @@ namespace DeskFrame
         private CancellationTokenSource loadFilesCancellationToken = new CancellationTokenSource();
         private CancellationTokenSource _changeIconSizeCts = new CancellationTokenSource();
         private CancellationTokenSource _adjustPositionCts;
-        public DeskFrameWindow WonRight = null;
-        public DeskFrameWindow WonLeft = null;
+        public DeskFrameWindow? WonRight;
+        public DeskFrameWindow? WonLeft;
 
         ContextMenu contextMenu = new ContextMenu();
         MenuItem nameMenuItem;
@@ -679,8 +679,9 @@ namespace DeskFrame
                     {
                         _itemCurrentlyRenaming.IsRenaming = false;
                     }
-                    _itemCurrentlyRenaming = _itemUnderCursor;
-                    _itemCurrentlyRenaming.IsRenaming = true;
+                    var renamingItem = _itemUnderCursor;
+                    _itemCurrentlyRenaming = renamingItem;
+                    renamingItem.IsRenaming = true;
                     DependencyObject container;
                     if (Instance.ShowInGrid)
                     {
@@ -692,7 +693,7 @@ namespace DeskFrame
                         FileListView.SelectedItem = _itemCurrentlyRenaming;
                     }
                     var renameTextBox = FindParentOrChild<TextBox>(container);
-                    renameTextBox!.Text = _itemCurrentlyRenaming.Name;
+                    renameTextBox!.Text = renamingItem.Name;
                     _isRenaming = true;
                     renameTextBox.Focus();
 
@@ -715,7 +716,7 @@ namespace DeskFrame
                     handled = true;
                     return IntPtr.Zero;
                 }
-                Interop.RECT rect = (Interop.RECT)Marshal.PtrToStructure(lParam, typeof(Interop.RECT));
+                Interop.RECT rect = Marshal.PtrToStructure<Interop.RECT>(lParam);
 
                 Instance.PosX = this.Left;
                 Instance.PosY = this.Top;
@@ -770,7 +771,7 @@ namespace DeskFrame
                 {
                     double width = rect.Right - rect.Left;
                     var item = FindParentOrChild<WrapPanel>(FileWrapPanel);
-                    double newWidth = Math.Round(width / item.ItemWidth) * item.ItemWidth + 4; // +4 margin
+                    double newWidth = item == null ? width : Math.Round(width / item.ItemWidth) * item.ItemWidth + 4; // +4 margin
 
                     if (Instance.SnapWidthToIconWidth_PlusScrollbarWidth)
                     {
@@ -1470,8 +1471,8 @@ namespace DeskFrame
                     {
                         if (token.IsCancellationRequested) return false;
                         var fileItem = item as FileItem;
-                        return string.IsNullOrWhiteSpace(filter) ||
-                               Regex.IsMatch(fileItem.Name!, regexPattern, RegexOptions.IgnoreCase);
+                        if (string.IsNullOrWhiteSpace(filter)) return true;
+                        return fileItem != null && Regex.IsMatch(fileItem.Name!, regexPattern, RegexOptions.IgnoreCase);
                     });
                 }, token);
 
@@ -1519,7 +1520,7 @@ namespace DeskFrame
             MouseLeaveWindow(false);
             FileListView.ItemContainerGenerator.StatusChanged += ItemContainerGenerator_StatusChanged;
         }
-        private void ItemContainerGenerator_StatusChanged(object sender, EventArgs e)
+        private void ItemContainerGenerator_StatusChanged(object? sender, EventArgs e)
         {
             if (FileListView.ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated)
             {
@@ -1753,7 +1754,7 @@ namespace DeskFrame
             rotateTransform.BeginAnimation(RotateTransform.AngleProperty, rotateAnimation);
         }
 
-        private void Minimize_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void Minimize_MouseLeftButtonDown(object? sender, MouseButtonEventArgs? e)
         {
 
             AnimateChevron(_isMinimized, false, Instance.AnimationSpeed);
@@ -2017,7 +2018,7 @@ namespace DeskFrame
                     _parentWatcher.Deleted -= OnParentChanged;
                     _parentWatcher.Renamed -= OnParentRenamed;
                 }
-                _parentWatcher = new FileSystemWatcher(Path.GetDirectoryName(Instance.Folder))
+                _parentWatcher = new FileSystemWatcher(Path.GetDirectoryName(Instance.Folder)!)
                 {
                     NotifyFilter = NotifyFilters.DirectoryName,
                     IncludeSubdirectories = false,
@@ -2104,7 +2105,7 @@ namespace DeskFrame
         private void OnParentChanged(object sender, FileSystemEventArgs e)
         {
 
-            if (e.Name.Equals(Path.GetFileName(Instance.Folder), StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(e.Name, Path.GetFileName(Instance.Folder), StringComparison.OrdinalIgnoreCase))
             {
                 Dispatcher.Invoke(() =>
                 {
@@ -2559,18 +2560,20 @@ namespace DeskFrame
             {
                 return;
             }
+            var draggedItem = _draggedItem;
+            var underCursorItem = _itemUnderCursor;
             _canChangeItemPosition = false;
-            if (_draggedItem != _itemUnderCursor)
+            if (draggedItem != underCursorItem)
             {
                 try
                 {
-                    int fromIndex = FileItems.IndexOf(_draggedItem);
-                    int toIndex = FileItems.IndexOf(_itemUnderCursor);
+                    int fromIndex = FileItems.IndexOf(draggedItem);
+                    int toIndex = FileItems.IndexOf(underCursorItem);
                     FileItems.Move(fromIndex, toIndex);
-                    _itemUnderCursor.IsMoveBarVisible = false;
-                    _draggedItem.IsSelected = false;
-                    _itemUnderCursor.Background = Brushes.Transparent;
-                    AddToCustomOrder(_draggedItem.FullPath!, toIndex);
+                    underCursorItem.IsMoveBarVisible = false;
+                    draggedItem.IsSelected = false;
+                    underCursorItem.Background = Brushes.Transparent;
+                    AddToCustomOrder(draggedItem.FullPath!, toIndex);
                 }
                 catch
                 {
@@ -2591,7 +2594,7 @@ namespace DeskFrame
         {
             _dragdropIntoFolder = false;
             _canAutoClose = false;
-            Task.Run(async () =>
+            Task.Run(() =>
             {
                 Thread.Sleep(300);
                 _canAutoClose = true;
@@ -2708,14 +2711,14 @@ namespace DeskFrame
         }
 
 
-        void CreateShortcut(string filePath, string shortcutFolder = null)
+        void CreateShortcut(string filePath, string? shortcutFolder = null)
         {
             if (Path.GetExtension(filePath) == ".url")
             {
-                File.Copy(filePath, Path.Combine(shortcutFolder, Path.GetFileName(filePath)));
+                File.Copy(filePath, Path.Combine(shortcutFolder!, Path.GetFileName(filePath)));
                 return;
             }
-            string folder = !string.IsNullOrEmpty(shortcutFolder) ? shortcutFolder : Path.GetDirectoryName(filePath);
+            string folder = !string.IsNullOrEmpty(shortcutFolder) ? shortcutFolder : Path.GetDirectoryName(filePath)!;
             string shortcutPath = Path.Combine(folder, Path.GetFileNameWithoutExtension(filePath) + ".lnk");
 
             WshShell shell = new WshShell();
@@ -2774,20 +2777,20 @@ namespace DeskFrame
                 {
                     if (Instance.FolderOpenInsideFrame && clickedItem.IsFolder)
                     {
-                        _currentFolderPath = clickedItem.FullPath;
+                        _currentFolderPath = clickedItem.FullPath!;
                         PathToBackButton.Visibility = _currentFolderPath == Instance.Folder
                             ? Visibility.Collapsed : Visibility.Visible;
                         Search.Margin = PathToBackButton.Visibility == Visibility.Visible ?
                                         new Thickness(PathToBackButton.Width + 4, 0, 0, 0) : new Thickness(0, 0, 0, 0);
                         InitializeFileWatchers();
                         FileItems.Clear();
-                        LoadFiles(clickedItem.FullPath);
+                        LoadFiles(clickedItem.FullPath!);
                     }
                     else
                     {
                         Process.Start(new ProcessStartInfo(clickedItem.FullPath!) { UseShellExecute = true });
                     }
-                    if (Instance.LastAccesedToFirstRow)
+                    if (Instance.LastAccesedToFirstRow && clickedFileItem != null)
                     {
                         var fileId = GetFileId(clickedFileItem.FullPath!).ToString();
                         var newList = new List<string>(Instance.LastAccessedFiles);
@@ -2907,7 +2910,7 @@ namespace DeskFrame
                 System.Windows.Point wpfPoint = new System.Windows.Point(cursorPosition.X, cursorPosition.Y);
                 Point drawingPoint = new Point((int)wpfPoint.X, (int)wpfPoint.Y);
                 _contextMenuIsOpen = true;
-                Action renameHandler = null;
+                Action? renameHandler = null;
                 scm.ContextMenuClosed += () =>
                 {
                     _selectedItems.Clear();
@@ -2935,7 +2938,7 @@ namespace DeskFrame
 
                             var renameTextBox = FindParentOrChild<TextBox>(container);
 
-                            renameTextBox!.Text = _itemCurrentlyRenaming.Name;
+                            renameTextBox!.Text = clickedFileItem.Name;
                             _isRenaming = true;
                             renameTextBox.Focus();
 
@@ -3028,8 +3031,9 @@ namespace DeskFrame
                 FileItem_MouseEnter(currentBorder, null);
             }
         }
-        private T? FindParentOrChild<T>(DependencyObject element) where T : DependencyObject
+        private T? FindParentOrChild<T>(DependencyObject? element) where T : DependencyObject
         {
+            if (element == null) return null;
             if (element is T targetElement) return targetElement;
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
             {
@@ -3042,8 +3046,9 @@ namespace DeskFrame
             return FindParent<T>(element);
         }
 
-        private T? FindParent<T>(DependencyObject child) where T : DependencyObject
+        private T? FindParent<T>(DependencyObject? child) where T : DependencyObject
         {
+            if (child == null) return null;
             DependencyObject parent = VisualTreeHelper.GetParent(child);
             while (parent != null && !(parent is T))
             {
@@ -3114,7 +3119,7 @@ namespace DeskFrame
                 }
             }
         }
-        private void FileItem_MouseEnter(object sender, MouseEventArgs? e)
+        private void FileItem_MouseEnter(object? sender, MouseEventArgs? e)
         {
             if (sender is Border border && border.DataContext is FileItem fileItem)
             {
@@ -3170,7 +3175,7 @@ namespace DeskFrame
             }
         }
 
-        private void FileItem_MouseLeave(object sender, MouseEventArgs? e)
+        private void FileItem_MouseLeave(object? sender, MouseEventArgs? e)
         {
             if (sender is Border border && border.DataContext is FileItem fileItem)
             {
@@ -3216,7 +3221,7 @@ namespace DeskFrame
 
         private async Task<BitmapSource?> GetThumbnailAsync(string path)
         {
-            return await Task.Run(async () =>
+            return await Task.Run<BitmapSource?>(() =>
             {
                 if (string.IsNullOrWhiteSpace(path) || (!File.Exists(path) && !Directory.Exists(path)))
                 {
@@ -3230,7 +3235,7 @@ namespace DeskFrame
                 {
                     try
                     {
-                        thumbnail = await LoadSvgThumbnailAsync(path, iconSize);
+                        thumbnail = LoadSvgThumbnail(path, iconSize);
                     }
                     catch (Exception e)
                     {
@@ -3249,7 +3254,7 @@ namespace DeskFrame
                         {
                             thumbnail = GetThumbnail(path, iconSize);
                         });
-                        if (Instance.ShowShortcutArrow)
+                        if (Instance.ShowShortcutArrow && thumbnail != null)
                         {
                             return Application.Current.Dispatcher.Invoke(() =>
                             {
@@ -3380,7 +3385,7 @@ namespace DeskFrame
 
 
 
-        private async Task<BitmapSource?> LoadSvgThumbnailAsync(string path, int iconSize)
+        private BitmapSource? LoadSvgThumbnail(string path, int iconSize)
         {
             try
             {
@@ -3393,7 +3398,7 @@ namespace DeskFrame
                         bitmap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
                         ms.Seek(0, SeekOrigin.Begin);
 
-                        BitmapImage bitmapImage = null;
+                        BitmapImage? bitmapImage = null;
                         Application.Current.Dispatcher.Invoke(() =>
                         {
                             bitmapImage = new BitmapImage();
@@ -3533,21 +3538,21 @@ namespace DeskFrame
         {
             try
             {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@$"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{protocol}\UserChoice"))
+                using (RegistryKey? key = Registry.CurrentUser.OpenSubKey(@$"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{protocol}\UserChoice"))
                 {
                     if (key != null)
                     {
-                        object progId = key.GetValue("Progid");
+                        object? progId = key.GetValue("Progid");
 
                         if (progId == null)
                         {
                             return "";
                         }
-                        using (RegistryKey commandKey = Registry.ClassesRoot.OpenSubKey($@"{progId}\shell\open\command"))
+                        using (RegistryKey? commandKey = Registry.ClassesRoot.OpenSubKey($@"{progId}\shell\open\command"))
                         {
                             if (commandKey != null)
                             {
-                                object command = commandKey.GetValue("");
+                                object? command = commandKey.GetValue("");
 
                                 if (command == null)
                                 {
@@ -3724,7 +3729,7 @@ namespace DeskFrame
             }
         }
 
-        private void UpdateParticle(object sender, EventArgs e)
+        private void UpdateParticle(object? sender, EventArgs e)
         {
             double cx = ParticleCanvas.ActualWidth / 2;
             double cy = (ParticleCanvas.ActualHeight + titleBar.Height) / 2;
@@ -3984,14 +3989,14 @@ namespace DeskFrame
 
 
 
-            nameMenuItem.Click += async (s, args) =>
+            nameMenuItem.Click += (s, args) =>
             {
                 if (Instance.SortBy % 2 != 0 || Instance.SortBy != 1) Instance.SortBy = 1;
                 else Instance.SortBy = 2;
                 UpdateIcons();
                 SortItems();
             };
-            dateModifiedMenuItem.Click += async (s, args) =>
+            dateModifiedMenuItem.Click += (s, args) =>
             {
                 if (Instance.SortBy % 2 != 0 || Instance.SortBy != 3) Instance.SortBy = 3;
                 else Instance.SortBy = 4;
@@ -3999,14 +4004,14 @@ namespace DeskFrame
                 SortItems();
             };
 
-            dateCreatedMenuItem.Click += async (s, args) =>
+            dateCreatedMenuItem.Click += (s, args) =>
             {
                 if (Instance.SortBy % 2 != 0 || Instance.SortBy != 5) Instance.SortBy = 5;
                 else Instance.SortBy = 6;
                 UpdateIcons();
                 SortItems();
             };
-            fileTypeMenuItem.Click += async (s, args) =>
+            fileTypeMenuItem.Click += (s, args) =>
             {
                 if (Instance.SortBy % 2 != 0 || Instance.SortBy != 7) Instance.SortBy = 7;
                 else Instance.SortBy = 8;
@@ -4021,14 +4026,14 @@ namespace DeskFrame
                 SortItems();
             };
 
-            ascendingMenuItem.Click += async (s, args) =>
+            ascendingMenuItem.Click += (s, args) =>
             {
                 if (Instance.SortBy % 2 == 0) Instance.SortBy -= 1;
                 UpdateIcons();
                 SortItems();
             };
 
-            descendingMenuItem.Click += async (s, args) =>
+            descendingMenuItem.Click += (s, args) =>
             {
                 if (Instance.SortBy % 2 != 0) Instance.SortBy += 1;
                 UpdateIcons();
@@ -4083,7 +4088,7 @@ namespace DeskFrame
             };
             CustomItemOrder_Delete_MenuItem.Click += (s, args) =>
             {
-                Instance.CustomOrderFiles = null;
+                Instance.CustomOrderFiles = new List<Tuple<string, string>>();
                 SortItems();
             };
             ToggleSwitch CustomItemOrder_ToggleSwitch = new ToggleSwitch
