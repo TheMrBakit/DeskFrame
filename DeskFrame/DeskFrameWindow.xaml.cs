@@ -1868,6 +1868,7 @@ namespace DeskFrame
                 Duration = animationSpeed == 0 ?
                     TimeSpan.FromSeconds(0.1) :
                     TimeSpan.FromSeconds(0.2 / animationSpeed),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
             };
             this.BeginAnimation(OpacityProperty, animation);
         }
@@ -1878,6 +1879,7 @@ namespace DeskFrame
                 From = oldValue,
                 To = newValue,
                 Duration = TimeSpan.FromSeconds(0.1),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
                 FillBehavior = FillBehavior.HoldEnd
             };
             _grayscaleEffect.BeginAnimation(GrayscaleEffect.StrengthProperty, animation);
@@ -1899,6 +1901,7 @@ namespace DeskFrame
                     To = _mouseIsOver ? 0.0 : Instance.MaxGrayScaleStrength,
                     Duration = animationSpeed == 0 ? TimeSpan.FromSeconds(0)
                                                    : TimeSpan.FromSeconds(0.2 / animationSpeed),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
                     FillBehavior = FillBehavior.HoldEnd
                 };
 
@@ -1931,7 +1934,8 @@ namespace DeskFrame
                                             : (Color)ColorConverter.ConvertFromString(Instance.BorderColor),
 
                     Duration = animationSpeed == 0 ? TimeSpan.FromSeconds(0)
-                                                   : TimeSpan.FromSeconds(0.2 / animationSpeed)
+                                                   : TimeSpan.FromSeconds(0.2 / animationSpeed),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
                 };
                 WindowBorder.BorderBrush.BeginAnimation(SolidColorBrush.ColorProperty, backgroundColorAnimation);
                 backgroundColorAnimation.Completed += (sender, e) =>
@@ -1963,7 +1967,8 @@ namespace DeskFrame
                     To = _mouseIsOver ? (Color)ColorConverter.ConvertFromString(Instance.ActiveBackgroundColor)
                                         : (Color)ColorConverter.ConvertFromString(Instance.ListViewBackgroundColor),
                     Duration = animationSpeed == 0 ? TimeSpan.FromSeconds(0)
-                                                   : TimeSpan.FromSeconds(0.2 / animationSpeed)
+                                                   : TimeSpan.FromSeconds(0.2 / animationSpeed),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
                 };
                 WindowBackground.Background.BeginAnimation(SolidColorBrush.ColorProperty, borderColorAnimation);
             }
@@ -1976,7 +1981,8 @@ namespace DeskFrame
                     To = _mouseIsOver ? (Color)ColorConverter.ConvertFromString(Instance.ActiveTitleTextColor)
                                        : (Color)ColorConverter.ConvertFromString(Instance.TitleTextColor),
                     Duration = animationSpeed == 0 ? TimeSpan.FromSeconds(0)
-                                                  : TimeSpan.FromSeconds(0.2 / animationSpeed)
+                                                  : TimeSpan.FromSeconds(0.2 / animationSpeed),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
                 };
                 title.Foreground.BeginAnimation(SolidColorBrush.ColorProperty, titleBarItemsColorAnimation);
             }
@@ -2000,7 +2006,7 @@ namespace DeskFrame
                 Duration = animationSpeed == 0 ?
                     TimeSpan.FromSeconds(0) :
                     TimeSpan.FromSeconds(0.2 / animationSpeed),
-                EasingFunction = new QuadraticEase()
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
             };
             animation.Completed += (s, e) =>
             {
