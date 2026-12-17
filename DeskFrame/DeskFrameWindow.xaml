@@ -249,7 +249,7 @@
                     </Grid>
                 </Grid>
             </Border>
-            <Border Effect="{StaticResource ImageGrayscaleEffect}" >
+            <Border x:Name="ContentEffectsBorder" Effect="{StaticResource ImageGrayscaleEffect}" >
                 <Grid>
                     <Grid x:Name="showFolder">
                         <ui:DynamicScrollViewer Focusable="False" ScrollChanged="scrollViewer_ScrollChanged" x:Name="scrollViewer" IsTabStop="False" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0" >

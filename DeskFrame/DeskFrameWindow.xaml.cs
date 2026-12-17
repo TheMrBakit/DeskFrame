@@ -1586,6 +1586,9 @@ namespace DeskFrame
 
             _grayscaleEffect = (GrayscaleEffect)FindResource("ImageGrayscaleEffect");
             _grayscaleEffect.Strength = Instance.GrayScaleEnabled ? Instance.MaxGrayScaleStrength : 0;
+            // A strength-0 pixel shader still costs a full-screen offscreen pass every
+            // frame — detach it entirely while grayscale is disabled.
+            if (!Instance.GrayScaleEnabled) ContentEffectsBorder.Effect = null;
 
             this.Width = instance.Width;
             this.Opacity = Instance.IdleOpacity;
@@ -1882,6 +1885,9 @@ namespace DeskFrame
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
                 FillBehavior = FillBehavior.HoldEnd
             };
+            // Attach the shader only while it can affect pixels; detach once at rest at 0.
+            if (newValue > 0) ContentEffectsBorder.Effect = _grayscaleEffect;
+            if (newValue == 0) animation.Completed += (s, e) => ContentEffectsBorder.Effect = null;
             _grayscaleEffect.BeginAnimation(GrayscaleEffect.StrengthProperty, animation);
         }
         private void AnimateActiveColor(double animationSpeed)
@@ -1895,16 +1901,19 @@ namespace DeskFrame
             }
             if (Instance.GrayScaleEnabled && Instance.GrayScaleEnabled_InactiveOnly)
             {
+                double grayTo = _mouseIsOver ? 0.0 : Instance.MaxGrayScaleStrength;
                 var animation = new DoubleAnimation
                 {
                     From = _mouseIsOver ? Instance.MaxGrayScaleStrength : 0.0,
-                    To = _mouseIsOver ? 0.0 : Instance.MaxGrayScaleStrength,
+                    To = grayTo,
                     Duration = animationSpeed == 0 ? TimeSpan.FromSeconds(0)
                                                    : TimeSpan.FromSeconds(0.2 / animationSpeed),
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
                     FillBehavior = FillBehavior.HoldEnd
                 };
-
+                // Keep the shader attached only while strength > 0 (see AnimateGrayScale).
+                if (grayTo > 0) ContentEffectsBorder.Effect = _grayscaleEffect;
+                if (grayTo == 0) animation.Completed += (s, e) => ContentEffectsBorder.Effect = null;
                 _grayscaleEffect.BeginAnimation(GrayscaleEffect.StrengthProperty, animation);
             }
             if (Instance.ActiveBorderEnabled)
