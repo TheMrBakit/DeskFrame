@@ -1,5 +1,6 @@
 ﻿using Microsoft.Win32;
 using System.Diagnostics;
+using System.Globalization;
 
 public class RegistryHelper
 {
@@ -19,7 +20,7 @@ public class RegistryHelper
             }
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(instance.GetKeyLocation()))
             {
-                key.SetValue(keyName, value!);
+                key.SetValue(keyName, NormalizeRegistryValue(value));
             }
             //  Debug.WriteLine($"wrote key: {keyName}\t value: {value}\nto: {instance.GetKeyLocation()}");
         }
@@ -112,7 +113,7 @@ public class RegistryHelper
         {
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey($"SOFTWARE\\{regKeyName}"))
             {
-                key.SetValue(keyName, value!);
+                key.SetValue(keyName, NormalizeRegistryValue(value));
             }
         }
         catch (Exception ex) { Debug.WriteLine($"WriteToRegistryRoot failed ({regKeyName}/{keyName}): {ex.Message}"); }
@@ -265,6 +266,21 @@ public class RegistryHelper
     }
 
 
+
+    public static object NormalizeRegistryValue(object? value)
+    {
+        // Doubles must round-trip identically across locales: write "R" invariant
+        // strings instead of culture-dependent REG_SZ conversions.
+        if (value is double d) return d.ToString("R", CultureInfo.InvariantCulture);
+        if (value is float f) return f.ToString("R", CultureInfo.InvariantCulture);
+        return value!;
+    }
+
+    public static bool TryParseDouble(string? text, out double result)
+    {
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out result)) return true;
+        return double.TryParse(text, out result);
+    }
 
 }
 

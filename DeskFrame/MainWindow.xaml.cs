@@ -232,9 +232,15 @@ namespace DeskFrame
                     // System.Windows.Forms.MessageBox.Show("ee");
 
                     _controller.CheckFrameWindowsLive();
-                    Thread.Sleep(200);
-                    DummyWindow();
-                    reseted = true;
+                    Task.Run(async () =>
+                    {
+                        await Task.Delay(200);
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            DummyWindow();
+                            reseted = true;
+                        });
+                    });
                 }
             }
             if (msg == 0x001C && reseted) // WM_WININICHANGE  
@@ -244,8 +250,11 @@ namespace DeskFrame
 
                     reseted = false;
                     _controller.CheckFrameWindowsLive();
-                    Thread.Sleep(200);
-                    DummyWindow();
+                    Task.Run(async () =>
+                    {
+                        await Task.Delay(200);
+                        Application.Current.Dispatcher.Invoke(DummyWindow);
+                    });
                 }
             }
             return IntPtr.Zero;

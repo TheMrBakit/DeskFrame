@@ -24,14 +24,14 @@ public class InstanceController
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(@$"SOFTWARE\{appName}\Instances\{instance.Name}"))
             {
                 key.SetValue("Name", instance.Name!);
-                key.SetValue("PosX", instance.PosX!);
-                key.SetValue("PosY", instance.PosY!);
-                key.SetValue("Width", instance.Width!);
-                key.SetValue("Height", instance.Height!);
+                key.SetValue("PosX", instance.PosX!.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                key.SetValue("PosY", instance.PosY!.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                key.SetValue("Width", instance.Width!.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                key.SetValue("Height", instance.Height!.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
                 key.SetValue("IconSize", instance.IconSize!);
-                key.SetValue("IdleOpacity", instance.IdleOpacity!);
-                key.SetValue("AnimationSpeed", instance.AnimationSpeed!);
-                key.SetValue("MaxGrayScaleStrength", instance.MaxGrayScaleStrength!);
+                key.SetValue("IdleOpacity", instance.IdleOpacity!.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                key.SetValue("AnimationSpeed", instance.AnimationSpeed!.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                key.SetValue("MaxGrayScaleStrength", instance.MaxGrayScaleStrength!.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
                 key.SetValue("GrayScaleEnabled", instance.GrayScaleEnabled!);
                 key.SetValue("GrayScaleEnabled_InactiveOnly", instance.GrayScaleEnabled_InactiveOnly!);
                 key.SetValue("Minimized", instance.Minimized!);
@@ -86,7 +86,7 @@ public class InstanceController
                 {
                     key.SetValue("CustomOrderFiles", instance.CustomOrderFiles.Select(t => $"{t.Item1},{t.Item2}").ToArray(), RegistryValueKind.MultiString);
                 }
-                key.SetValue("TitleFontSize", instance.TitleFontSize);
+                key.SetValue("TitleFontSize", instance.TitleFontSize.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
             }
         }
         catch (Exception ex)
@@ -125,7 +125,7 @@ public class InstanceController
                 key.SetValue("IconSize", instance.IconSize);
                 key.SetValue("IdleOpacity", instance.IdleOpacity);
                 key.SetValue("AnimationSpeed", instance.AnimationSpeed);
-                key.SetValue("MaxGrayScaleStrength", instance.MaxGrayScaleStrength!);
+                key.SetValue("MaxGrayScaleStrength", instance.MaxGrayScaleStrength!.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
                 key.SetValue("GrayScaleEnabled", instance.GrayScaleEnabled!);
                 key.SetValue("GrayScaleEnabled_InactiveOnly", instance.GrayScaleEnabled_InactiveOnly!);
                 key.SetValue("Minimized", instance.Minimized);
@@ -177,7 +177,7 @@ public class InstanceController
                 {
                     key.SetValue("CustomOrderFiles", instance.CustomOrderFiles.Select(t => $"{t.Item1},{t.Item2}").ToArray(), RegistryValueKind.MultiString);
                 }
-                key.SetValue("TitleFontSize", instance.TitleFontSize);
+                key.SetValue("TitleFontSize", instance.TitleFontSize.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
             }
         }
         catch (Exception ex)
@@ -208,6 +208,7 @@ public class InstanceController
     {
         Instances.Remove(instance);
         _subWindows.Remove(window);
+        try { _subWindowsPtr.Remove(new WindowInteropHelper(window).Handle); } catch { }
     }
     public void ChangeBlur(bool toBlur)
     {
@@ -246,10 +247,14 @@ public class InstanceController
             }
             if (closedCount != _subWindows.Count)
             {
+                var liveHandles = new HashSet<IntPtr>();
                 foreach (var window in _subWindows)
                 {
+                    IntPtr handle = new WindowInteropHelper(window).Handle;
+                    if (handle != IntPtr.Zero) liveHandles.Add(handle);
                     window.AdjustPosition();
                 }
+                _subWindowsPtr.RemoveAll(p => !liveHandles.Contains(p));
             }
         }
     }
@@ -313,7 +318,7 @@ public class InstanceController
                                         switch (valueName)
                                         {
                                             case "PosX":
-                                                if (double.TryParse(value.ToString(), out double parsedPosX))
+                                                if (RegistryHelper.TryParseDouble(value.ToString(), out double parsedPosX))
                                                 {
                                                     temp.PosX = parsedPosX;
                                                     Debug.WriteLine($"PosX added: {temp.PosX}");
@@ -324,7 +329,7 @@ public class InstanceController
                                                 }
                                                 break;
                                             case "PosY":
-                                                if (double.TryParse(value.ToString(), out double parsedPosY))
+                                                if (RegistryHelper.TryParseDouble(value.ToString(), out double parsedPosY))
                                                 {
                                                     temp.PosY = parsedPosY;
                                                     Debug.WriteLine($"PosY added: {temp.PosY}");
@@ -336,7 +341,7 @@ public class InstanceController
                                                 break;
 
                                             case "Width":
-                                                if (double.TryParse(value.ToString(), out double parsedWidth))
+                                                if (RegistryHelper.TryParseDouble(value.ToString(), out double parsedWidth))
                                                 {
                                                     temp.Width = parsedWidth;
                                                     Debug.WriteLine($"Width added: {temp.Width}");
@@ -348,7 +353,7 @@ public class InstanceController
                                                 break;
 
                                             case "Height":
-                                                if (double.TryParse(value.ToString(), out double parsedHeight))
+                                                if (RegistryHelper.TryParseDouble(value.ToString(), out double parsedHeight))
                                                 {
                                                     temp.Height = parsedHeight;
                                                 }
@@ -360,21 +365,21 @@ public class InstanceController
                                                 }
                                                 break;
                                             case "IdleOpacity":
-                                                if (double.TryParse(value.ToString(), out double parsedIdleOpacity))
+                                                if (RegistryHelper.TryParseDouble(value.ToString(), out double parsedIdleOpacity))
                                                 {
                                                     temp.IdleOpacity = parsedIdleOpacity;
                                                 }
 
                                                 break;
                                             case "AnimationSpeed":
-                                                if (double.TryParse(value.ToString(), out double parsedAnimationSpeed))
+                                                if (RegistryHelper.TryParseDouble(value.ToString(), out double parsedAnimationSpeed))
                                                 {
                                                     temp.AnimationSpeed = parsedAnimationSpeed;
                                                 }
                                                 break;
 
                                             case "MaxGrayScaleStrength":
-                                                if (double.TryParse(value.ToString(), out double parsedMaxGrayScaleStrength))
+                                                if (RegistryHelper.TryParseDouble(value.ToString(), out double parsedMaxGrayScaleStrength))
                                                 {
                                                     temp.MaxGrayScaleStrength = parsedMaxGrayScaleStrength;
                                                 }
@@ -603,7 +608,7 @@ public class InstanceController
                                                 break;
 
                                             case "TitleFontSize":
-                                                if (double.TryParse(value.ToString(), out double parsedFontSize))
+                                                if (RegistryHelper.TryParseDouble(value.ToString(), out double parsedFontSize))
                                                 {
                                                     temp.TitleFontSize = parsedFontSize;
                                                     Debug.WriteLine($"TitleFontSize loaded: {temp.TitleFontSize}");

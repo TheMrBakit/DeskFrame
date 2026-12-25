@@ -296,7 +296,7 @@ namespace DeskFrame
                     .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
 
                 _instance.ShowOnVirtualDesktops = parts.Length > 0
-                    ? parts.Select(s => int.Parse(s)).ToArray()
+                    ? parts.Select(s => int.TryParse(s, out int vd) ? vd : (int?)null).Where(n => n.HasValue).Select(n => n!.Value).ToArray()
                     : null;
 
                 if (_frame.VirtualDesktopSupported && _instance.ShowOnVirtualDesktops != null && !_instance.ShowOnVirtualDesktops.Contains(Array.IndexOf(VirtualDesktop.GetDesktops(), VirtualDesktop.Current) + 1))

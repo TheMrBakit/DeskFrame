@@ -263,6 +263,11 @@ namespace DeskFrame
             {
                 return;
             }
+            var byId = new Dictionary<string, FileSystemInfo>();
+            foreach (var f in items)
+            {
+                if (f.FullName != null) byId[GetFileId(f.FullName).ToString()] = f;
+            }
             foreach (var t in customOrderedItems)
             {
                 string fileId = t.Item1;
@@ -270,9 +275,7 @@ namespace DeskFrame
                 {
                     continue;
                 }
-                var itemToMove = items.FirstOrDefault(f => GetFileId(f.FullName!).ToString() == fileId);
-
-                if (itemToMove == null)
+                if (!byId.TryGetValue(fileId, out var itemToMove))
                 {
                     continue;
                 }
@@ -300,13 +303,17 @@ namespace DeskFrame
             {
                 return;
             }
+            var byId = new Dictionary<string, FileItem>();
+            foreach (var f in items)
+            {
+                if (f.FullPath != null) byId[GetFileId(f.FullPath).ToString()] = f;
+            }
             foreach (var t in customOrderedItems)
             {
                 string fileId = t.Item1;
                 if (!int.TryParse(t.Item2, out int targetIndex)) continue;
 
-                var itemToMove = items.FirstOrDefault(f => GetFileId(f.FullPath!).ToString() == fileId);
-                if (itemToMove == null) continue;
+                if (!byId.TryGetValue(fileId, out var itemToMove)) continue;
 
                 int currentIndex = items.IndexOf(itemToMove);
                 if (currentIndex != targetIndex && targetIndex >= 0 && targetIndex < items.Count)
@@ -382,102 +389,104 @@ namespace DeskFrame
 
             return size;
         }
+        private DispatcherTimer? _mouseLeaveTimer;
+        private bool _mouseLeaveAnimate;
+        private bool _pendingDeselect;
         private void MouseLeaveWindow(bool animateActiveColor = true)
         {
-            var timer = new System.Windows.Forms.Timer();
-            timer.Interval = 1;
-            timer.Tick += (s, e) =>
+            if (_mouseLeaveTimer == null)
             {
-                if (animateActiveColor && !IsCursorWithinWindowBounds() && (GetAsyncKeyState(0x01) & 0x8000) == 0)
+                _mouseLeaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+                _mouseLeaveTimer.Tick += (s, e) => MouseLeaveTick();
+            }
+            _mouseLeaveAnimate = animateActiveColor;
+            _mouseLeaveTimer.Start();
+        }
+        private void MouseLeaveTick()
+        {
+            bool animateActiveColor = _mouseLeaveAnimate;
+            if (animateActiveColor && !IsCursorWithinWindowBounds() && (GetAsyncKeyState(0x01) & 0x8000) == 0)
+            {
+                _mouseIsOver = false;
+                AnimateActiveColor(Instance.AnimationSpeed);
+                if (Instance.HideTitleBarIconsWhenInactive)
                 {
-                    _mouseIsOver = false;
-                    AnimateActiveColor(Instance.AnimationSpeed);
-                    if (Instance.HideTitleBarIconsWhenInactive)
+                    TitleBarIconsFadeAnimation(false);
+                }
+                if (!_contextMenuIsOpen)
+                {
+                    _selectedItems.Clear();
+                    foreach (var fileItem in FileItems)
                     {
-                        TitleBarIconsFadeAnimation(false);
-                    }
-                    if (!_contextMenuIsOpen)
-                    {
-                        _selectedItems.Clear();
-                        foreach (var fileItem in FileItems)
-                        {
-                            fileItem.IsSelected = false;
-                            fileItem.Background = Brushes.Transparent;
-                        }
-                    }
-                    if (!_isRenamingFromContextMenu)
-                    {
-                        _itemCurrentlyRenaming = null;
+                        fileItem.IsSelected = false;
+                        fileItem.Background = Brushes.Transparent;
                     }
                 }
-                if (!IsCursorWithinWindowBounds() && (GetAsyncKeyState(0x01) & 0x8000) == 0) // Left mouse button is not down
+                if (!_isRenamingFromContextMenu)
                 {
+                    _itemCurrentlyRenaming = null;
+                }
+            }
+            if (!IsCursorWithinWindowBounds() && (GetAsyncKeyState(0x01) & 0x8000) == 0) // Left mouse button is not down
+            {
+                if (_canAutoClose)
+                {
+                    FilterTextBox.Text = null;
+                }
+                if (!_isTopmost)
+                {
+                    this.SetNoActivate();
+                }
+                if (_didFixIsOnBottom) _fixIsOnBottomInit = false;
 
-                    if (_canAutoClose)
+                if (!_dragdropIntoFolder)
+                {
+                    if (_pendingDeselect)
                     {
-                        FilterTextBox.Text = null;
-                        //   FilterTextBox.Visibility = Visibility.Collapsed;
-                    }
-                    if (!_isTopmost)
-                    {
-                        this.SetNoActivate();
-                    }
-                    if (_didFixIsOnBottom) _fixIsOnBottomInit = false;
-
-                    var timer = new DispatcherTimer
-                    {
-                        Interval = TimeSpan.FromMilliseconds(1)
-                    };
-                    timer.Tick += (s, args) =>
-                    {
-                        if (!_dragdropIntoFolder)
+                        _pendingDeselect = false;
+                        Dispatcher.InvokeAsync(() =>
                         {
-                            Dispatcher.InvokeAsync(() =>
+                            FileListView.SelectedIndex = -1;
+                            foreach (var item in FileListView.Items)
                             {
-                                FileListView.SelectedIndex = -1;
-                                foreach (var item in FileListView.Items)
-                                {
-                                    var container = FileListView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
-                                    if (container != null) container.IsSelected = false;
-                                }
-                            });
-                            timer.Stop();
-                        }
-                    };
-                    timer.Start();
-
-                    if ((Instance.AutoExpandonCursor) && !_isMinimized && _canAutoClose)
-                    {
-                        AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
-                        Minimize_MouseLeftButtonDown(null, null);
-                        Task.Run(() =>
-                        {
-                            try
-                            {
-                                if (!_contextMenuIsOpen)
-                                {
-                                    _selectedItems.Clear();
-                                    foreach (var fileItem in FileItems)
-                                    {
-                                        fileItem.IsSelected = false;
-                                        fileItem.Background = Brushes.Transparent;
-                                    }
-                                }
+                                var container = FileListView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
+                                if (container != null) container.IsSelected = false;
                             }
-                            catch (Exception ex) { Debug.WriteLine($"Selection state update failed: {ex.Message}"); }
                         });
                     }
-                    else
-                    {
-                        AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
-                    }
                 }
-                if (!_mouseIsOver)
+                else
                 {
-                    timer.Stop();
+                    _pendingDeselect = true;
                 }
-            };
-            timer.Start();
+
+                if ((Instance.AutoExpandonCursor) && !_isMinimized && _canAutoClose)
+                {
+                    AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
+                    Minimize_MouseLeftButtonDown(null, null);
+                    try
+                    {
+                        if (!_contextMenuIsOpen)
+                        {
+                            _selectedItems.Clear();
+                            foreach (var fileItem in FileItems)
+                            {
+                                fileItem.IsSelected = false;
+                                fileItem.Background = Brushes.Transparent;
+                            }
+                        }
+                    }
+                    catch (Exception ex) { Debug.WriteLine($"Selection state update failed: {ex.Message}"); }
+                }
+                else
+                {
+                    AnimateWindowOpacity(Instance.IdleOpacity, Instance.AnimationSpeed);
+                }
+            }
+            if (!_mouseIsOver)
+            {
+                _mouseLeaveTimer?.Stop();
+            }
         }
         private void HandleRightClick(Window root, IntPtr lParam)
         {
@@ -740,10 +749,11 @@ namespace DeskFrame
                 }
                 Interop.RECT rect = Marshal.PtrToStructure<Interop.RECT>(lParam);
 
-                Instance.PosX = this.Left;
-                Instance.PosY = this.Top;
-
-                Instance.Width = this.Width;
+                _pendingPosX = this.Left;
+                _pendingPosY = this.Top;
+                _pendingWidth = this.Width;
+                _pendingSize = true;
+                SchedulePosSave();
                 double height = rect.Bottom - rect.Top;
                 if (height <= 102 && !_isMinimized)
                 {
@@ -755,7 +765,9 @@ namespace DeskFrame
                 }
                 else if (!_isMinimized && this.ActualHeight != titleBar.Height && _canAnimate)
                 {
-                    Instance.Height = this.ActualHeight;
+                    _pendingHeight = this.ActualHeight;
+                    _pendingSize = true;
+                    SchedulePosSave();
                 }
 
                 if (Instance.LastAccesedToFirstRow)
@@ -1048,7 +1060,7 @@ namespace DeskFrame
                 if (Math.Abs(windowTop - workingArea.Top) <= _snapDistance)
                 {
                     newWindowTop = (int)workingArea.Top;
-                    WindowBackground.CornerRadius = new CornerRadius(0, 0, 5, 5);
+                    SetCorner(WindowBackground, new CornerRadius(0, 0, 5, 5));
                     _isOnBottom = false;
                     _isOnTop = true;
                 }
@@ -1058,20 +1070,20 @@ namespace DeskFrame
                 {
                     newWindowTop = (int)(workingArea.Bottom - (windowBottom - windowTop));
                     newWindowBottom = (int)workingArea.Bottom;
-                    WindowBackground.CornerRadius = new CornerRadius(5, 5, 0, 0);
+                    SetCorner(WindowBackground, new CornerRadius(5, 5, 0, 0));
                     _isOnTop = false;
                     _isOnBottom = true;
                 }
                 else if (!_isOnBottom)
                 {
                     _isOnTop = false;
-                    WindowBackground.CornerRadius = new CornerRadius(5);
-                    titleBar.CornerRadius = new CornerRadius(5, 5, 0, 0);
+                    SetCorner(WindowBackground, new CornerRadius(5));
+                    SetCorner(titleBar, new CornerRadius(5, 5, 0, 0));
                 }
                 if (workingArea.Bottom <= windowBottom)
                 {
                     newWindowBottom = (int)workingArea.Bottom;
-                    WindowBackground.CornerRadius = new CornerRadius(5, 5, 0, 0);
+                    SetCorner(WindowBackground, new CornerRadius(5, 5, 0, 0));
                     _isOnTop = false;
                     _isOnBottom = true;
                 }
@@ -1153,8 +1165,8 @@ namespace DeskFrame
             }
             if (neighborFrameCount >= 2)
             {
-                WindowBackground.CornerRadius = new CornerRadius(0);
-                titleBar.CornerRadius = new CornerRadius(0);
+                SetCorner(WindowBackground, new CornerRadius(0));
+                SetCorner(titleBar, new CornerRadius(0));
             }
             if (neighborFrameCount == 0)
             {
@@ -1235,12 +1247,12 @@ namespace DeskFrame
                         bottomLeft: 0
                     );
                     WindowBackground.CornerRadius = WindowBorder.CornerRadius;
-                    titleBar.CornerRadius = new CornerRadius(
+                    SetCorner(titleBar, new CornerRadius(
                         topLeft: WindowBorder.CornerRadius.TopLeft,
                         topRight: WindowBorder.CornerRadius.TopRight,
                         bottomRight: 5,
                         bottomLeft: 5
-                    );
+                    ));
                 }
                 else
                 {
@@ -1251,12 +1263,12 @@ namespace DeskFrame
                         bottomLeft: 5
                     );
                     WindowBackground.CornerRadius = WindowBorder.CornerRadius;
-                    titleBar.CornerRadius = new CornerRadius(
+                    SetCorner(titleBar, new CornerRadius(
                         topLeft: WindowBorder.CornerRadius.TopLeft,
                         topRight: WindowBorder.CornerRadius.TopRight,
                         bottomRight: 0,
                         bottomLeft: 0
-                    );
+                    ));
                 }
             }
             else
@@ -1311,6 +1323,7 @@ namespace DeskFrame
         {
             border.CornerRadius = new CornerRadius(topLeft, topRight, bottomLeft, bottomRight);
         }
+        private static void SetCorner(Border b, CornerRadius r) { if (b.CornerRadius != r) b.CornerRadius = r; }
 
         private void SetAsDesktopChild()
         {
@@ -1821,12 +1834,12 @@ namespace DeskFrame
             }
             else
             {
-                WindowBackground.CornerRadius = new CornerRadius(
+                SetCorner(WindowBackground, new CornerRadius(
                          topLeft: WindowBackground.CornerRadius.TopLeft,
                          topRight: WindowBackground.CornerRadius.TopRight,
                          bottomRight: 5.0,
                          bottomLeft: 5.0
-                      );
+                      ));
                 _isMinimized = false;
                 Instance.Minimized = false;
 
@@ -2204,6 +2217,20 @@ namespace DeskFrame
                 });
             }
         }
+        private DispatcherTimer? _loadDebounceTimer;
+        private void ScheduleDebouncedLoad()
+        {
+            if (_loadDebounceTimer == null)
+            {
+                _loadDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+                _loadDebounceTimer.Tick += (s, e2) =>
+                {
+                    _loadDebounceTimer!.Stop();
+                    LoadFiles(_currentFolderPath);
+                };
+            }
+            _loadDebounceTimer.Start();
+        }
         private void OnFileChanged(object sender, FileSystemEventArgs e)
         {
             Dispatcher.Invoke(() =>
@@ -2219,7 +2246,7 @@ namespace DeskFrame
                     missingFolderGrid.Visibility = Visibility.Hidden;
                 }
                 Debug.WriteLine($"File changed: {e.ChangeType} - {e.FullPath}");
-                LoadFiles(_currentFolderPath);
+                ScheduleDebouncedLoad();
             });
         }
         private void OnFileRenamed(object sender, RenamedEventArgs e)
@@ -2392,6 +2419,12 @@ namespace DeskFrame
                         }
                     }
 
+                    var hideRegex = string.IsNullOrEmpty(Instance.FileFilterHideRegex) ? null : new Regex(Instance.FileFilterHideRegex);
+                    var existingByPath = new Dictionary<string, FileItem>();
+                    foreach (var existing in FileItems)
+                    {
+                        if (existing.FullPath != null) existingByPath[existing.FullPath] = existing;
+                    }
                     foreach (var entry in fileEntries)
                     {
                         if (loadFiles_cts.IsCancellationRequested)
@@ -2400,7 +2433,7 @@ namespace DeskFrame
                             return;
                         }
 
-                        var existingItem = FileItems.FirstOrDefault(item => item.FullPath == entry.FullName);
+                        existingByPath.TryGetValue(entry.FullName, out var existingItem);
 
                         long size = 0;
                         if (entry is FileInfo fileInfo)
@@ -2410,13 +2443,14 @@ namespace DeskFrame
                         size = size > int.MaxValue ? int.MaxValue : size;
 
                         string displaySize = entry is FileInfo || Instance.CheckFolderSize ? BytesToString(size) : "";
-                        var thumbnail = await GetThumbnailAsync(entry.FullName);
+                        var thumbnail = existingItem != null && existingItem.Thumbnail != null && existingItem.DateModified == entry.LastWriteTime
+                            ? existingItem.Thumbnail
+                            : await GetThumbnailAsync(entry.FullName);
                         bool isFile = entry is FileInfo;
                         string actualExt = isFile ? Path.GetExtension(entry.Name) : string.Empty;
                         if (existingItem == null)
                         {
-                            if (!string.IsNullOrEmpty(Instance.FileFilterHideRegex) &&
-                                new Regex(Instance.FileFilterHideRegex).IsMatch(entry.Name))
+                            if (hideRegex != null && hideRegex.IsMatch(entry.Name))
                             {
                                 continue;
                             }
@@ -2456,8 +2490,7 @@ namespace DeskFrame
                     FileItems.Clear();
                     foreach (var fileItem in sortedList)
                     {
-                        if (Instance.FileFilterHideRegex != null && Instance.FileFilterHideRegex != ""
-                          && new Regex(Instance.FileFilterHideRegex).IsMatch(fileItem.Name))
+                        if (hideRegex != null && hideRegex.IsMatch(fileItem.Name))
                         {
                             continue;
                         }
@@ -2682,12 +2715,9 @@ namespace DeskFrame
                 foreach (var file in files)
                 {
                     string destinationPath = Path.Combine(_currentFolderPath, Path.GetFileName(file));
-                    if (Path.GetDirectoryName(file) == _currentFolderPath &&
-                        _dragdropIntoFolder &&
-                        string.IsNullOrEmpty(_currentFolderPath) &&
-                        _currentFolderPath == "empty")
+                    if (_currentFolderPath == "empty" && !Directory.Exists(file))
                     {
-                        Debug.WriteLine("Dropped into invalid path, returning.");
+                        Debug.WriteLine("Dropped file into empty frame (no folder yet), returning.");
                         return;
                     }
                     try
@@ -3153,7 +3183,7 @@ namespace DeskFrame
                 {
                     if (!fileItem.IsSelected)
                     {
-                        currentBorder.Background = new SolidColorBrush(Color.FromArgb(15, 255, 255, 255));
+                        currentBorder.Background = BrushSel15;
                     }
                 }
             }
@@ -3193,7 +3223,7 @@ namespace DeskFrame
                 if (Instance.EnableCustomItemsOrder && ((GetAsyncKeyState(0xA4) & 0x8000) != 0 ||
                     (GetAsyncKeyState(0xA5) & 0x8000) != 0)) // Left or right ALT is down
                 {
-                    //  fileItem.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                    //  fileItem.Background = BrushSel30;
                     _canChangeItemPosition = true;
                 }
                 else
@@ -3203,7 +3233,7 @@ namespace DeskFrame
 
                 if (_canChangeItemPosition && _isDragging && !fileItem.IsSelected)
                 {
-                    fileItem.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                    fileItem.Background = BrushSel30;
 
                     fileItem.IsMoveBarVisible = true;
                 }
@@ -3216,27 +3246,27 @@ namespace DeskFrame
                     _dropIntoFolderPath = fileItem.FullPath + "\\";
                     if (showFolderInGrid.Visibility == Visibility.Visible)
                     {
-                        border.Background = new SolidColorBrush(Color.FromArgb(15, 255, 255, 255));
+                        border.Background = BrushSel15;
                     }
                     else
                     {
-                        fileItem.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                        fileItem.Background = BrushSel30;
                     }
                 }
                 else if (!_dragdropIntoFolder)
                 {
                     if (showFolderInGrid.Visibility == Visibility.Visible)
                     {
-                        border.Background = fileItem.IsSelected ? new SolidColorBrush(Color.FromArgb(15, 255, 255, 255)) : Brushes.Transparent;
+                        border.Background = fileItem.IsSelected ? BrushSel15 : Brushes.Transparent;
                     }
                     else
                     {
-                        fileItem.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                        fileItem.Background = BrushSel30;
                     }
                 }
                 if (showFolderInGrid.Visibility == Visibility.Visible && !fileItem.IsSelected && fileItem.IsFolder)
                 {
-                    border.Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255));
+                    border.Background = BrushSel30;
                 }
             }
         }
@@ -3255,15 +3285,15 @@ namespace DeskFrame
                 _dropIntoFolderPath = "";
                 if (!fileItem.IsSelected)
                 {
-                    fileItem.Background = fileItem.IsSelected ? new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)) : Brushes.Transparent;
+                    fileItem.Background = fileItem.IsSelected ? BrushSel30 : Brushes.Transparent;
                 }
                 else
                 {
-                    fileItem.Background = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255));
+                    fileItem.Background = BrushSel50;
                 }
                 if (showFolderInGrid.Visibility == Visibility.Visible && !fileItem.IsSelected /*&& !fileItem.IsFolder*/)
                 {
-                    border.Background = fileItem.IsSelected ? new SolidColorBrush(Color.FromArgb(15, 255, 255, 255)) : Brushes.Transparent;
+                    border.Background = fileItem.IsSelected ? BrushSel15 : Brushes.Transparent;
                 }
             }
         }
@@ -3272,12 +3302,14 @@ namespace DeskFrame
         {
             try
             {
-                ShellObject shellObject = ShellObject.FromParsingName(filePath);
-                ShellThumbnail shellThumbnail = shellObject.Thumbnail;
-                shellThumbnail.CurrentSize = new System.Windows.Size(size, size);
-                BitmapSource thumbnail = shellThumbnail.BitmapSource;
-                thumbnail.Freeze();
-                return thumbnail;
+                using (ShellObject shellObject = ShellObject.FromParsingName(filePath))
+                {
+                    ShellThumbnail shellThumbnail = shellObject.Thumbnail;
+                    shellThumbnail.CurrentSize = new System.Windows.Size(size, size);
+                    BitmapSource thumbnail = shellThumbnail.BitmapSource;
+                    thumbnail.Freeze();
+                    return thumbnail;
+                }
             }
             catch
             {
@@ -3711,25 +3743,40 @@ namespace DeskFrame
             }
         }
 
+        private static readonly Brush BrushSel15 = FrozenSelBrush(15);
+        private static readonly Brush BrushSel30 = FrozenSelBrush(30);
+        private static readonly Brush BrushSel50 = FrozenSelBrush(50);
+        private static Brush FrozenSelBrush(byte a) { var b = new SolidColorBrush(Color.FromArgb(a, 255, 255, 255)); b.Freeze(); return b; }
         private DispatcherTimer? _posSaveTimer;
-        private double _pendingPosX, _pendingPosY;
+        private double _pendingPosX, _pendingPosY, _pendingWidth, _pendingHeight;
+        private bool _pendingSize;
+        private void SchedulePosSave()
+        {
+            if (_posSaveTimer == null)
+            {
+                _posSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+                _posSaveTimer.Tick += (s, a) =>
+                {
+                    _posSaveTimer!.Stop();
+                    Instance.PosX = _pendingPosX;
+                    Instance.PosY = _pendingPosY;
+                    if (_pendingSize)
+                    {
+                        Instance.Width = _pendingWidth;
+                        Instance.Height = _pendingHeight;
+                        _pendingSize = false;
+                    }
+                };
+            }
+            _posSaveTimer.Start();
+        }
         private void Window_LocationChanged(object sender, EventArgs e)
         {
             if (_isLeftButtonDown)
             {
                 _pendingPosX = this.Left;
                 _pendingPosY = this.Top;
-                if (_posSaveTimer == null)
-                {
-                    _posSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-                    _posSaveTimer.Tick += (s, a) =>
-                    {
-                        _posSaveTimer!.Stop();
-                        Instance.PosX = _pendingPosX;
-                        Instance.PosY = _pendingPosY;
-                    };
-                }
-                _posSaveTimer.Start();
+                SchedulePosSave();
             }
         }
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -3761,7 +3808,7 @@ namespace DeskFrame
             // Slions.VirtualDesktop 6.9.2 COM path corrupts the heap on this PC when
             // 2+ frames run (0xc0000374 in ntdll ~20s after startup). Verified
             // workaround: skip the virtual-desktop block; frames show on all desktops.
-            const bool useVirtualDesktop = false;
+            bool useVirtualDesktop = false;
             if (useVirtualDesktop)
             {
             try
@@ -3812,6 +3859,7 @@ namespace DeskFrame
             if (Instance.Folder == "empty")
             {
                 ParticleCanvas.Margin = new Thickness(0, titleBar.Height + 10, 0, 0);
+                CompositionTarget.Rendering -= UpdateParticle;
                 CompositionTarget.Rendering += UpdateParticle!;
             }
             else
@@ -4070,10 +4118,13 @@ namespace DeskFrame
 
                 if (result == MessageBoxResult.Primary)
                 {
-                    RegistryKey key = Registry.CurrentUser.OpenSubKey(Instance.GetKeyLocation(), true)!;
-                    if (key != null)
+                    using (RegistryKey? key = Registry.CurrentUser.OpenSubKey(Instance.GetKeyLocation(), true))
                     {
-                        Registry.CurrentUser.DeleteSubKeyTree(Instance.GetKeyLocation());
+                        if (key != null)
+                        {
+                            try { Registry.CurrentUser.DeleteSubKeyTree(Instance.GetKeyLocation(), throwOnMissingSubKey: false); }
+                            catch (Exception ex) { Debug.WriteLine($"DeleteSubKeyTree failed: {ex.Message}"); }
+                        }
                     }
                     MainWindow._controller.RemoveInstance(Instance, this);
                     if (Instance.IsShortcutsOnly && Directory.Exists(Instance.Folder))

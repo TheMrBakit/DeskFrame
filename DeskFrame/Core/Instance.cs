@@ -830,7 +830,8 @@ public class Instance : INotifyPropertyChanged
         _settingDefault = settingDefault;
         _width = 175;
         _height = 215;
-        double scale = Graphics.FromHwnd(IntPtr.Zero).DpiX / 96f;
+        double scale;
+        using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
         _posX = ((Screen.PrimaryScreen!.Bounds.Width - _width * scale) / 2) / scale;
         _posY = ((Screen.PrimaryScreen!.Bounds.Height - _height * scale) / 2) / scale;
         _name = name;
@@ -843,13 +844,13 @@ public class Instance : INotifyPropertyChanged
             RegistryHelper helper = new RegistryHelper("DeskFrame");
 
             var v = helper.ReadKeyValueRoot("IdleOpacity");
-            if (v != null) _idleOpacity = double.Parse(Convert.ToString(v)!);
+            if (v != null && RegistryHelper.TryParseDouble(Convert.ToString(v), out double parsedIdleOpacity)) _idleOpacity = parsedIdleOpacity;
 
             v = helper.ReadKeyValueRoot("AnimationSpeed");
-            if (v != null) _animationSpeed = double.Parse(Convert.ToString(v)!);
+            if (v != null && RegistryHelper.TryParseDouble(Convert.ToString(v), out double parsedAnimationSpeed)) _animationSpeed = parsedAnimationSpeed;
 
             v = helper.ReadKeyValueRoot("MaxGrayScaleStrength");
-            if (v != null) _maxGrayscaleStrength = double.Parse(Convert.ToString(v)!);
+            if (v != null && RegistryHelper.TryParseDouble(Convert.ToString(v), out double parsedMaxGrayScaleStrength)) _maxGrayscaleStrength = parsedMaxGrayScaleStrength;
 
             v = helper.ReadKeyValueRoot("GrayScaleEnabled");
             if (v != null) _grayScaleEnabled = (bool)v;
@@ -933,7 +934,7 @@ public class Instance : INotifyPropertyChanged
             if (v != null) _folderOrder = int.Parse(Convert.ToString(v)!);
 
             v = helper.ReadKeyValueRoot("TitleFontSize");
-            if (v != null) _titleFontSize = double.Parse(Convert.ToString(v)!);
+            if (v != null && RegistryHelper.TryParseDouble(Convert.ToString(v), out double parsedTitleFontSize)) _titleFontSize = parsedTitleFontSize;
 
             v = helper.ReadKeyValueRoot("IconSize");
             if (v != null) _iconSize = int.Parse(Convert.ToString(v)!);
