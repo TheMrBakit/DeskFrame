@@ -18,6 +18,8 @@ namespace DeskFrame.Core
         public bool IsNotRenaming => !_isRenaming;
         public bool IsFolder { get; set; }
         private Brush _background = Brushes.Transparent;
+        private static readonly Brush SelectedBrush = CreateSelectedBrush();
+        private static Brush CreateSelectedBrush() { var b = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255)); b.Freeze(); return b; }
         private int _maxHeight = 40;
         private TextTrimming _textTrimming = TextTrimming.CharacterEllipsis;
         private string? _displayName;
@@ -81,18 +83,10 @@ namespace DeskFrame.Core
                 if (_isSelected != value)
                 {
                     _isSelected = value;
-                    Background = _isSelected ? new SolidColorBrush(Color.FromArgb(50, 255, 255, 255)) : Brushes.Transparent;
-
-                    // int.MaxValue for full height, 70 for 4 lines
-                    // MaxHeight = _isSelected ? 70 : 40;
-                    //MaxHeight = _isSelected ? 40 : 40;
-                    TextTrimming = _isSelected ? TextTrimming.CharacterEllipsis : TextTrimming.CharacterEllipsis;
+                    Background = _isSelected ? SelectedBrush : Brushes.Transparent;
 
                     OnPropertyChanged(nameof(IsSelected));
                     OnPropertyChanged(nameof(Background));
-                    OnPropertyChanged(nameof(MaxHeight));
-                    OnPropertyChanged(nameof(TextTrimming));
-                    OnPropertyChanged(nameof(DisplayName));
                 }
             }
         }

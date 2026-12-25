@@ -217,7 +217,7 @@ namespace DeskFrame.Util
         {
             public WindowCompositionAttribute Attribute;
             public IntPtr Data;
-            public int SizeOfData;
+            public nint SizeOfData;
         }
 
         public enum WindowCompositionAttribute

@@ -10,6 +10,7 @@ public class InstanceController
     public bool isInitializingInstances = false;
     public List<Instance> Instances = new List<Instance>();
     public RegistryHelper reg = new RegistryHelper(appName);
+    private static bool ParseBool(object? value, bool fallback) => bool.TryParse(value?.ToString(), out bool parsed) ? parsed : fallback;
     public List<DeskFrameWindow> _subWindows = new List<DeskFrameWindow>();
     public List<IntPtr> _subWindowsPtr = new List<IntPtr>();
     private bool Visible = true;
@@ -91,14 +92,18 @@ public class InstanceController
         catch (Exception ex)
         {
             Debug.WriteLine($"WriteOverInstanceToKey failed: {ex.Message}");
+            return;
         }
-        Registry.CurrentUser.DeleteSubKey(@$"SOFTWARE\{appName}\Instances\{oldKey}", throwOnMissingSubKey: false);
+        if (!string.Equals(oldKey, instance.Name, StringComparison.Ordinal))
+        {
+            Registry.CurrentUser.DeleteSubKey(@$"SOFTWARE\{appName}\Instances\{oldKey}", throwOnMissingSubKey: false);
+        }
     }
     private void InitDetails()
     {
         if (reg.KeyExistsRoot("blurBackground"))
         {
-            ChangeBlur((bool)reg.ReadKeyValueRoot("blurBackground")!);
+            ChangeBlur(reg.ReadKeyValueRoot("blurBackground") as bool? ?? false);
         }
     }
     public void WriteInstanceToKey(Instance instance)
@@ -375,11 +380,11 @@ public class InstanceController
                                                 }
                                                 break;
                                             case "GrayScaleEnabled":
-                                                temp.GrayScaleEnabled = bool.Parse(value.ToString()!);
+                                                temp.GrayScaleEnabled = ParseBool(value, temp.GrayScaleEnabled);
                                                 Debug.WriteLine($"GrayScaleEnabled added\t{temp.GrayScaleEnabled}");
                                                 break;
                                             case "GrayScaleEnabled_InactiveOnly":
-                                                temp.GrayScaleEnabled_InactiveOnly = bool.Parse(value.ToString()!);
+                                                temp.GrayScaleEnabled_InactiveOnly = ParseBool(value, temp.GrayScaleEnabled_InactiveOnly);
                                                 Debug.WriteLine($"GrayScaleEnabled_InactiveOnly added\t{temp.GrayScaleEnabled_InactiveOnly}");
                                                 break;
                                             case "Name":
@@ -400,71 +405,71 @@ public class InstanceController
                                                 Debug.WriteLine($"ItemFontFamily added\t{temp.ItemFontFamily}");
                                                 break;
                                             case "Minimized":
-                                                temp.Minimized = bool.Parse(value.ToString()!);
+                                                temp.Minimized = ParseBool(value, temp.Minimized);
                                                 Debug.WriteLine($"Minimized added\t{temp.Minimized}");
                                                 break;
                                             case "ShowHiddenFiles":
-                                                temp.ShowHiddenFiles = bool.Parse(value.ToString()!);
+                                                temp.ShowHiddenFiles = ParseBool(value, temp.ShowHiddenFiles);
                                                 Debug.WriteLine($"ShowHiddenFiles added\t{temp.ShowHiddenFiles}");
                                                 break;
                                             case "LastAccesedToFirstRow":
-                                                temp.LastAccesedToFirstRow = bool.Parse(value.ToString()!);
+                                                temp.LastAccesedToFirstRow = ParseBool(value, temp.LastAccesedToFirstRow);
                                                 Debug.WriteLine($"LastAccesedToFirstRow added\t{temp.LastAccesedToFirstRow}");
                                                 break;
                                             case "EnableCustomItemsOrder":
-                                                temp.EnableCustomItemsOrder = bool.Parse(value.ToString()!);
+                                                temp.EnableCustomItemsOrder = ParseBool(value, temp.EnableCustomItemsOrder);
                                                 Debug.WriteLine($"EnableCustomItemsOrder added\t{temp.EnableCustomItemsOrder}");
                                                 break;
                                             case "ShowFileExtension":
-                                                temp.ShowFileExtension = bool.Parse(value.ToString()!);
+                                                temp.ShowFileExtension = ParseBool(value, temp.ShowFileExtension);
                                                 Debug.WriteLine($"ShowFileExtension added\t{temp.ShowFileExtension}");
                                                 break;
                                             case "ShowFileExtensionIcon":
-                                                temp.ShowFileExtensionIcon = bool.Parse(value.ToString()!);
+                                                temp.ShowFileExtensionIcon = ParseBool(value, temp.ShowFileExtensionIcon);
                                                 Debug.WriteLine($"ShowFileExtensionIcon added\t{temp.ShowFileExtensionIcon}");
                                                 break;
                                             case "ShowHiddenFilesIcon":
-                                                temp.ShowHiddenFilesIcon = bool.Parse(value.ToString()!);
+                                                temp.ShowHiddenFilesIcon = ParseBool(value, temp.ShowHiddenFilesIcon);
                                                 Debug.WriteLine($"ShowHiddenFilesIcon added\t{temp.ShowHiddenFilesIcon}");
                                                 break;
                                             case "ShowDisplayName":
-                                                temp.ShowDisplayName = bool.Parse(value.ToString()!);
+                                                temp.ShowDisplayName = ParseBool(value, temp.ShowDisplayName);
                                                 Debug.WriteLine($"ShowDisplayName added\t{temp.ShowDisplayName}");
                                                 break;
                                             case "IsLocked":
-                                                temp.IsLocked = bool.Parse(value.ToString()!);
+                                                temp.IsLocked = ParseBool(value, temp.IsLocked);
                                                 Debug.WriteLine($"IsLocked added\t{temp.IsLocked}");
                                                 break;
                                             case "ShowInGrid":
-                                                temp.ShowInGrid = bool.Parse(value.ToString()!);
+                                                temp.ShowInGrid = ParseBool(value, temp.ShowInGrid);
                                                 Debug.WriteLine($"ShowInGrid added\t{temp.ShowInGrid}");
                                                 break;
                                             case "AutoExpandonCursor":
-                                                temp.AutoExpandonCursor = bool.Parse(value.ToString()!);
+                                                temp.AutoExpandonCursor = ParseBool(value, temp.AutoExpandonCursor);
                                                 Debug.WriteLine($"AutoExpandonCursor added\t{temp.AutoExpandonCursor}");
                                                 break;
                                             case "ShowShortcutArrow":
-                                                temp.ShowShortcutArrow = bool.Parse(value.ToString()!);
+                                                temp.ShowShortcutArrow = ParseBool(value, temp.ShowShortcutArrow);
                                                 Debug.WriteLine($"ShowShortcutArrow added\t{temp.ShowShortcutArrow}");
                                                 break;
                                             case "FolderOpenInsideFrame":
-                                                temp.FolderOpenInsideFrame = bool.Parse(value.ToString()!);
+                                                temp.FolderOpenInsideFrame = ParseBool(value, temp.FolderOpenInsideFrame);
                                                 Debug.WriteLine($"FolderOpenInsideFrame added\t{temp.FolderOpenInsideFrame}");
                                                 break;
                                             case "HideTitleBarIconsWhenInactive":
-                                                temp.HideTitleBarIconsWhenInactive = bool.Parse(value.ToString()!);
+                                                temp.HideTitleBarIconsWhenInactive = ParseBool(value, temp.HideTitleBarIconsWhenInactive);
                                                 Debug.WriteLine($"HideTitleBarIconsWhenInactive added\t{temp.HideTitleBarIconsWhenInactive}");
                                                 break;
                                             case "SnapWidthToIconWidth":
-                                                temp.SnapWidthToIconWidth = bool.Parse(value.ToString()!);
+                                                temp.SnapWidthToIconWidth = ParseBool(value, temp.SnapWidthToIconWidth);
                                                 Debug.WriteLine($"SnapWidthToIconWidth added\t{temp.SnapWidthToIconWidth}");
                                                 break;
                                             case "SnapWidthToIconWidth_PlusScrollbarWidth":
-                                                temp.SnapWidthToIconWidth_PlusScrollbarWidth = bool.Parse(value.ToString()!);
+                                                temp.SnapWidthToIconWidth_PlusScrollbarWidth = ParseBool(value, temp.SnapWidthToIconWidth_PlusScrollbarWidth);
                                                 Debug.WriteLine($"SnapWidthToIconWidth_PlusScrollbarWidth added\t{temp.SnapWidthToIconWidth_PlusScrollbarWidth}");
                                                 break;
                                             case "CheckFolderSize":
-                                                temp.CheckFolderSize = bool.Parse(value.ToString()!);
+                                                temp.CheckFolderSize = ParseBool(value, temp.CheckFolderSize);
                                                 Debug.WriteLine($"CheckFolderSize added\t{temp.CheckFolderSize}");
                                                 break;
                                             case "TitleBarColor":
@@ -490,19 +495,19 @@ public class InstanceController
                                                 Debug.WriteLine($"BorderColor added\t{temp.BorderColor}");
                                                 break;
                                             case "BorderEnabled":
-                                                temp.BorderEnabled = bool.Parse(value.ToString()!);
+                                                temp.BorderEnabled = ParseBool(value, temp.BorderEnabled);
                                                 Debug.WriteLine($"BorderEnabled added\t{temp.BorderEnabled}");
                                                 break;
                                             case "ActiveBorderEnabled":
-                                                temp.ActiveBorderEnabled = bool.Parse(value.ToString()!);
+                                                temp.ActiveBorderEnabled = ParseBool(value, temp.ActiveBorderEnabled);
                                                 Debug.WriteLine($"ActiveBorderEnabled added\t{temp.ActiveBorderEnabled}");
                                                 break;
                                             case "ActiveBackgroundEnabled":
-                                                temp.ActiveBackgroundEnabled = bool.Parse(value.ToString()!);
+                                                temp.ActiveBackgroundEnabled = ParseBool(value, temp.ActiveBackgroundEnabled);
                                                 Debug.WriteLine($"ActiveBackgroundEnabled added\t{temp.ActiveBackgroundEnabled}");
                                                 break;
                                             case "ActiveTitleTextEnabled":
-                                                temp.ActiveTitleTextEnabled = bool.Parse(value.ToString()!);
+                                                temp.ActiveTitleTextEnabled = ParseBool(value, temp.ActiveTitleTextEnabled);
                                                 Debug.WriteLine($"ActiveTitleTextEnabled added\t{temp.ActiveTitleTextEnabled}");
                                                 break;
                                             case "FileFilterRegex":

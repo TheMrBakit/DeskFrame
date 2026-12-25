@@ -68,7 +68,7 @@ namespace DeskFrame
             };
             updateTimer.Tick += async (_, _) =>
             {
-                if (reg.KeyExistsRoot("AutoUpdate") && (bool)reg.ReadKeyValueRoot("AutoUpdate")!)
+                if (reg.KeyExistsRoot("AutoUpdate") && (reg.ReadKeyValueRoot("AutoUpdate") as bool? ?? false))
                 {
                     await Updater.CheckUpdateAsync("https://api.github.com/repos/PinchToDebug/DeskFrame/releases/latest",true);
                 }

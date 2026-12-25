@@ -61,6 +61,22 @@ namespace DeskFrame
 
         private GrayscaleEffect _grayscaleEffect;
         ShellContextMenu scm = new ShellContextMenu();
+        private bool _scmClosedHooked = false;
+        private Action? _activeRenameHandler;
+        private void OnScmClosed()
+        {
+            _contextMenuIsOpen = false;
+            if (_activeRenameHandler != null)
+            {
+                scm.ContextMenuRenameSelected -= _activeRenameHandler;
+                _activeRenameHandler = null;
+            }
+            _selectedItems.Clear();
+            foreach (var item in FileItems)
+            {
+                item.IsSelected = false;
+            }
+        }
         public Instance Instance { get; set; }
         public string _currentFolderPath;
         private FileSystemWatcher _fileWatcher = new FileSystemWatcher();
@@ -70,6 +86,15 @@ namespace DeskFrame
         public bool VirtualDesktopSupported;
         IntPtr hwnd;
         IntPtr shellView = IntPtr.Zero;
+
+        protected override void OnClosed(EventArgs e)
+        {
+            CompositionTarget.Rendering -= UpdateParticle;
+            _fileWatcher?.Dispose();
+            _parentWatcher?.Dispose();
+            _posSaveTimer?.Stop();
+            base.OnClosed(e);
+        }
 
         private bool _dragdropIntoFolder;
         public int _itemPerRow;
@@ -654,10 +679,7 @@ namespace DeskFrame
                         Point drawingPoint = new Point((int)wpfPoint.X, (int)wpfPoint.Y);
                         DirectoryInfo folder = new DirectoryInfo(_currentFolderPath);
                         _contextMenuIsOpen = true;
-                        scm.ContextMenuClosed += () =>
-                        {
-                            _contextMenuIsOpen = false;
-                        };
+                        if (!_scmClosedHooked) { scm.ContextMenuClosed += OnScmClosed; _scmClosedHooked = true; }
                         if (_itemCurrentlyRenaming != null)
                         {
                             _itemCurrentlyRenaming.IsRenaming = false;
@@ -1292,23 +1314,19 @@ namespace DeskFrame
 
         private void SetAsDesktopChild()
         {
-            while (true)
+            for (int attempt = 0; shellView == IntPtr.Zero && attempt < 30; attempt++)
             {
-                while (shellView == IntPtr.Zero)
+                EnumWindows((tophandle, _) =>
                 {
-                    EnumWindows((tophandle, _) =>
+                    IntPtr shellViewIntPtr = FindWindowEx(tophandle, IntPtr.Zero, "SHELLDLL_DefView", null);
+                    if (shellViewIntPtr != IntPtr.Zero)
                     {
-                        IntPtr shellViewIntPtr = FindWindowEx(tophandle, IntPtr.Zero, "SHELLDLL_DefView", null);
-                        if (shellViewIntPtr != IntPtr.Zero)
-                        {
-                            shellView = shellViewIntPtr;
-                            return false;
-                        }
-                        return true;
-                    }, IntPtr.Zero);
-                }
-                if (shellView == IntPtr.Zero) Thread.Sleep(1000);
-                else break;
+                        shellView = shellViewIntPtr;
+                        return false;
+                    }
+                    return true;
+                }, IntPtr.Zero);
+                if (shellView == IntPtr.Zero) Thread.Sleep(500);
             }
             if (shellView == IntPtr.Zero) throw new InvalidOperationException("SHELLDLL_DefView not found.");
 
@@ -1765,9 +1783,9 @@ namespace DeskFrame
             else
             {
                 angleToAnimateTo = (rotateTransform.Angle == 180) ? 0 : 180;
-                duration = (int)(200 / animationSpeed);
+                duration = (animationSpeed == 0 ? 40 : (int)(200 / animationSpeed));
             }
-            if (_isLocked) duration = (int)(200 / animationSpeed);
+            if (_isLocked) duration = (animationSpeed == 0 ? 40 : (int)(200 / animationSpeed));
 
             var rotateAnimation = new DoubleAnimation
             {
@@ -2077,6 +2095,7 @@ namespace DeskFrame
                     _parentWatcher.Created -= OnParentChanged;
                     _parentWatcher.Deleted -= OnParentChanged;
                     _parentWatcher.Renamed -= OnParentRenamed;
+                    _parentWatcher.Dispose();
                 }
                 _parentWatcher = new FileSystemWatcher(Path.GetDirectoryName(Instance.Folder)!)
                 {
@@ -2106,6 +2125,7 @@ namespace DeskFrame
                     _fileWatcher.Deleted -= OnFileChanged;
                     _fileWatcher.Renamed -= OnFileRenamed;
                     _fileWatcher.Changed -= OnFileChanged;
+                    _fileWatcher.Dispose();
                 }
                 _fileWatcher = new FileSystemWatcher(_currentFolderPath)
                 {
@@ -2602,10 +2622,7 @@ namespace DeskFrame
                 System.Windows.Point wpfPoint = new System.Windows.Point(cursorPosition.X, cursorPosition.Y);
                 Point drawingPoint = new Point((int)wpfPoint.X, (int)wpfPoint.Y);
                 _contextMenuIsOpen = true;
-                scm.ContextMenuClosed += () =>
-                {
-                    _contextMenuIsOpen = false;
-                };
+                if (!_scmClosedHooked) { scm.ContextMenuClosed += OnScmClosed; _scmClosedHooked = true; }
                 scm.ShowContextMenu(windowHelper.Handle, files, drawingPoint, (clickedFileItem.FullPath! == _currentFolderPath));
             }
         }
@@ -2966,15 +2983,7 @@ namespace DeskFrame
                 Point drawingPoint = new Point((int)wpfPoint.X, (int)wpfPoint.Y);
                 _contextMenuIsOpen = true;
                 Action? renameHandler = null;
-                scm.ContextMenuClosed += () =>
-                {
-                    _selectedItems.Clear();
-                    foreach (var item in FileItems)
-                    {
-                        item.IsSelected = false;
-                    }
-                    _contextMenuIsOpen = false;
-                };
+                if (!_scmClosedHooked) { scm.ContextMenuClosed += OnScmClosed; _scmClosedHooked = true; }
                 renameHandler = () =>
                 {
                     try
@@ -3002,10 +3011,12 @@ namespace DeskFrame
                             if (dotIndex <= 0) renameTextBox.SelectAll();
                             else renameTextBox.Select(0, dotIndex);
                             scm.ContextMenuRenameSelected -= renameHandler;
+                            _activeRenameHandler = null;
                         }
                     }
                     catch (Exception ex) { Debug.WriteLine($"Rename handler failed: {ex.Message}"); }
                 };
+                _activeRenameHandler = renameHandler;
                 scm.ContextMenuRenameSelected += renameHandler;
                 if (clickedFileItem != null)
                 {
@@ -3700,12 +3711,25 @@ namespace DeskFrame
             }
         }
 
+        private DispatcherTimer? _posSaveTimer;
+        private double _pendingPosX, _pendingPosY;
         private void Window_LocationChanged(object sender, EventArgs e)
         {
             if (_isLeftButtonDown)
             {
-                Instance.PosX = this.Left;
-                Instance.PosY = this.Top;
+                _pendingPosX = this.Left;
+                _pendingPosY = this.Top;
+                if (_posSaveTimer == null)
+                {
+                    _posSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+                    _posSaveTimer.Tick += (s, a) =>
+                    {
+                        _posSaveTimer!.Stop();
+                        Instance.PosX = _pendingPosX;
+                        Instance.PosY = _pendingPosY;
+                    };
+                }
+                _posSaveTimer.Start();
             }
         }
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -4586,22 +4610,38 @@ namespace DeskFrame
                     return;
                 }
 
+                if (string.IsNullOrWhiteSpace(newName) || newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                {
+                    return;
+                }
+
                 string oldPath = _itemCurrentlyRenaming.FullPath!;
                 string newPath = Path.Combine(Path.GetDirectoryName(oldPath)!, newName);
 
-                if (!_itemCurrentlyRenaming.IsFolder)
+                try
                 {
-                    var ext = Path.GetExtension(oldPath);
-                    if (!string.IsNullOrEmpty(ext) && string.IsNullOrEmpty(Path.GetExtension(newName)))
+                    if (!_itemCurrentlyRenaming.IsFolder)
                     {
-                        newPath += ext;
+                        var ext = Path.GetExtension(oldPath);
+                        if (!string.IsNullOrEmpty(ext) && string.IsNullOrEmpty(Path.GetExtension(newName)))
+                        {
+                            newPath += ext;
 
+                        }
+                        File.Move(oldPath, newPath);
                     }
-                    File.Move(oldPath, newPath);
+                    else
+                    {
+                        Directory.Move(oldPath, newPath);
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    Directory.Move(oldPath, newPath);
+                    Debug.WriteLine($"Rename failed ({oldPath} -> {newPath}): {ex.Message}");
+                    _itemCurrentlyRenaming.IsRenaming = false;
+                    _isRenaming = false;
+                    _isRenamingFromContextMenu = false;
+                    return;
                 }
                 _isRenaming = false;
                 _isRenamingFromContextMenu = false;

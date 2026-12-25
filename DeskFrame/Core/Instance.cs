@@ -799,6 +799,30 @@ public class Instance : INotifyPropertyChanged
         _titleFontSize = instance._titleFontSize;
         _titleFontFamily = instance._titleFontFamily;
         _itemFontFamily = instance._itemFontFamily;
+        _maxGrayscaleStrength = instance._maxGrayscaleStrength;
+        _grayScaleEnabled = instance._grayScaleEnabled;
+        _grayScaleEnabled_InactiveOnly = instance._grayScaleEnabled_InactiveOnly;
+        _idleOpacity = instance._idleOpacity;
+        _animationSpeed = instance._animationSpeed;
+        _lastAccesedToFirstRow = instance._lastAccesedToFirstRow;
+        _customItemsOrderEnabled = instance._customItemsOrderEnabled;
+        _showHiddenFilesIcon = instance._showHiddenFilesIcon;
+        _showDisplayName = instance._showDisplayName;
+        _checkFolderSize = instance._checkFolderSize;
+        _showInGrid = instance._showInGrid;
+        _autoExpandonCursor = instance._autoExpandonCursor;
+        _showShortcutArrow = instance._showShortcutArrow;
+        _folderOpenInsideFrame = instance._folderOpenInsideFrame;
+        _titleText = instance._titleText;
+        _lastAccessedFiles = new List<string>(instance._lastAccessedFiles);
+        _customOderFiles = new List<Tuple<string, string>>(instance._customOderFiles);
+        _folderOrder = instance._folderOrder;
+        _showOnVirtualDesktops = instance._showOnVirtualDesktops == null ? null : (int[])instance._showOnVirtualDesktops.Clone();
+        _iconSize = instance._iconSize;
+        _isShortcutsOnly = instance._isShortcutsOnly;
+        _snapWidthToIconWidth = instance._snapWidthToIconWidth;
+        _snapWidthToIconWidth_PlusScrollbarWidth = instance._snapWidthToIconWidth_PlusScrollbarWidth;
+        _hideTitleBarIconsWhenInactive = instance._hideTitleBarIconsWhenInactive;
     }
 
     public Instance(string name, bool settingDefault) // default instance
